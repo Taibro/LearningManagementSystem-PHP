@@ -2,12 +2,17 @@
 
 namespace App\Services\Student;
 
+use App\DTOs\Storage\PresignedDownloadRequestDto;
+use App\DTOs\Storage\PresignedDownloadResponseDto;
+use App\DTOs\Student\GetStudentAvatarUploadUrlRequestDto;
+use App\DTOs\Student\StudentAvatarUploadUrlResponseDto;
 use App\DTOs\Student\StudentProfileResponseDto;
 use App\DTOs\Student\UpdateStudentProfileRequestDto;
 use App\Models\ImageUpload;
 use App\Models\Student;
 use App\Models\User;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
+use App\Services\Contracts\FileStorageServiceInterface;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -15,6 +20,7 @@ class StudentProfileService
 {
     public function __construct(
         private readonly RepositoryWrapperInterface $repositories,
+        private readonly FileStorageServiceInterface $fileStorageService,
     ) {}
 
     /**
@@ -50,20 +56,12 @@ class StudentProfileService
             ]);
         }
 
-        $resolvedAvatarUploadId = $this->resolveValidatedAvatarUploadId($user, $schoolId, $dto);
-
-        return $this->repositories->transaction(function () use ($user, $student, $dto, $resolvedAvatarUploadId): StudentProfileResponseDto {
-            $userData = [
+        return $this->repositories->transaction(function () use ($user, $student, $dto): StudentProfileResponseDto {
+            $updatedUser = $this->repositories->users()->updateContact($user, [
                 'email' => $dto->email,
                 'phone' => $dto->phone,
                 'updated_by' => (int) $user->id,
-            ];
-
-            if ($dto->hasAvatarUploadId()) {
-                $userData['avatar_upload_id'] = $resolvedAvatarUploadId;
-            }
-
-            $updatedUser = $this->repositories->users()->updateContact($user, $userData);
+            ]);
 
             $studentData = [
                 'address' => $dto->address,
@@ -80,42 +78,81 @@ class StudentProfileService
         });
     }
 
-    private function resolveValidatedAvatarUploadId(
+    /**
+     * Generate a presigned PUT URL for student avatar and link students.avatar_upload_id inside a transaction.
+     */
+    public function getAvatarUploadUrl(
         User $user,
-        int $schoolId,
-        UpdateStudentProfileRequestDto $dto
-    ): ?int {
-        if (! $dto->hasAvatarUploadId() || $dto->avatarUploadId === null) {
-            return null;
+        GetStudentAvatarUploadUrlRequestDto $dto
+    ): StudentAvatarUploadUrlResponseDto {
+        $schoolId = $this->resolveSchoolId($user);
+        $student = $this->repositories->students()->findProfileByUserId((int) $user->id, $schoolId);
+
+        if ($student === null) {
+            throw new NotFoundHttpException('Không tìm thấy hồ sơ sinh viên.');
         }
 
-        $upload = $this->repositories->imageUploads()->findByIdForSchool($dto->avatarUploadId, $schoolId);
+        $school = $student->school ?? $this->repositories->schools()->findById($schoolId);
+        if ($school === null || ! $school->is_active) {
+            throw new NotFoundHttpException('Không tìm thấy thông tin trường học đang hoạt động.');
+        }
 
-        if ($upload === null) {
-            throw ValidationException::withMessages([
-                'avatarUploadId' => ['Ảnh đại diện không tồn tại hoặc không thuộc trường của bạn.'],
+        $keyPrefix = sprintf('schools/%d/students/%d/avatar', $schoolId, (int) $student->id);
+        $defaultFileName = $dto->fileName ?? sprintf('student-%d-avatar', (int) $student->id);
+
+        return $this->repositories->transaction(function () use ($user, $student, $schoolId, $keyPrefix, $defaultFileName, $dto): StudentAvatarUploadUrlResponseDto {
+            $presigned = $this->fileStorageService->createPresignedUploadForResource(
+                schoolId: $schoolId,
+                userId: (int) $user->id,
+                category: ImageUpload::CATEGORY_AVATAR,
+                keyPrefix: $keyPrefix,
+                originalName: $defaultFileName,
+                mimeType: $dto->contentType,
+                fileSize: $dto->fileSize,
+                visibility: ImageUpload::VISIBILITY_PRIVATE,
+            );
+
+            $this->repositories->students()->updateProfile($student, [
+                'avatar_upload_id' => $presigned->id,
+                'updated_by' => (int) $user->id,
             ]);
+
+            return new StudentAvatarUploadUrlResponseDto(
+                id: $presigned->id,
+                uploadId: $presigned->uploadId,
+                presignedUrl: $presigned->uploadUrl,
+                method: $presigned->method,
+                objectKey: $presigned->objectKey,
+                expiresAt: $presigned->expiresAt,
+                requiredHeaders: $presigned->headers,
+            );
+        });
+    }
+
+    /**
+     * Verify magic bytes via league/mime-type-detection if PENDING and return a presigned GET URL for student avatar.
+     */
+    public function getAvatarDownloadUrl(
+        User $user,
+        PresignedDownloadRequestDto $dto
+    ): PresignedDownloadResponseDto {
+        $schoolId = $this->resolveSchoolId($user);
+        $student = $this->repositories->students()->findProfileByUserId((int) $user->id, $schoolId);
+
+        if ($student === null) {
+            throw new NotFoundHttpException('Không tìm thấy hồ sơ sinh viên.');
         }
 
-        if ($upload->category !== ImageUpload::CATEGORY_AVATAR) {
-            throw ValidationException::withMessages([
-                'avatarUploadId' => ['Tệp được chọn không thuộc danh mục ảnh đại diện (AVATAR).'],
-            ]);
+        $avatarUpload = $student->avatarUpload;
+        if ($student->avatar_upload_id === null || $avatarUpload === null) {
+            throw new NotFoundHttpException('Sinh viên chưa cập nhật ảnh đại diện.');
         }
 
-        if ($upload->status !== ImageUpload::STATUS_UPLOADED) {
-            throw ValidationException::withMessages([
-                'avatarUploadId' => ['Ảnh đại diện chưa hoàn tất xác nhận tải lên (UPLOADED).'],
-            ]);
-        }
-
-        if ($upload->uploaded_by !== null && (int) $upload->uploaded_by !== (int) $user->id) {
-            throw ValidationException::withMessages([
-                'avatarUploadId' => ['Bạn không có quyền sử dụng tệp ảnh đại diện của người dùng khác.'],
-            ]);
-        }
-
-        return (int) $upload->id;
+        return $this->fileStorageService->generateDownloadUrlForRecord(
+            record: $avatarUpload,
+            actorUserId: (int) $user->id,
+            disposition: $dto->disposition,
+        );
     }
 
     private function resolveSchoolId(User $user): int
@@ -126,6 +163,9 @@ class StudentProfileService
     private function mapToResponseDto(Student $student, User $fallbackUser): StudentProfileResponseDto
     {
         $profileUser = $student->user ?? $fallbackUser;
+        $avatarUrl = $student->avatarUpload !== null
+            ? $this->fileStorageService->tryGenerateSingleDownloadUrl($student->avatarUpload)
+            : null;
 
         return new StudentProfileResponseDto(
             id: (int) $student->id,
@@ -137,7 +177,7 @@ class StudentProfileService
             email: (string) $profileUser->email,
             phone: $profileUser->phone,
             address: $student->address,
-            avatarUrl: $profileUser->resolveAvatarUrl(),
+            avatarUrl: $avatarUrl,
             className: $student->administrativeclass,
             major: $student->major,
             degreeLevel: $student->degreelevel,

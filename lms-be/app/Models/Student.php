@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $gender
  * @property string|null $citizen_id_number
  * @property string|null $address
+ * @property int|null $avatar_upload_id
  * @property Carbon|null $enrollment_date
  * @property string|null $placeofbirth
  * @property string|null $population
@@ -39,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * 
  * @property School|null $school
  * @property User|null $user
+ * @property ImageUpload|null $avatarUpload
  * @property Department|null $department
  * @property Collection|Enrollment[] $enrollments
  * @property Collection|AttendanceRecord[] $attendance_records
@@ -57,6 +59,7 @@ class Student extends Model
 		'school_id' => 'int',
 		'user_id' => 'int',
 		'department_id' => 'int',
+		'avatar_upload_id' => 'int',
 		'date_of_birth' => 'datetime',
 		'enrollment_date' => 'datetime',
 		'created_by' => 'int',
@@ -73,6 +76,7 @@ class Student extends Model
 		'gender',
 		'citizen_id_number',
 		'address',
+		'avatar_upload_id',
 		'enrollment_date',
 		'placeofbirth',
 		'population',
@@ -99,6 +103,14 @@ class Student extends Model
 	public function user(): BelongsTo
 	{
 		return $this->belongsTo(User::class, 'user_id');
+	}
+
+	/**
+	 * @return BelongsTo<ImageUpload, $this>
+	 */
+	public function avatarUpload(): BelongsTo
+	{
+		return $this->belongsTo(ImageUpload::class, 'avatar_upload_id');
 	}
 
 	/**

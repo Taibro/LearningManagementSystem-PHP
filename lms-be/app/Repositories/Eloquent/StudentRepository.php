@@ -49,7 +49,7 @@ class StudentRepository extends BaseRepository implements StudentRepositoryInter
     public function findProfileByUserId(int $userId, int $schoolId): ?Student
     {
         return $this->query()
-            ->with(['user.avatarUpload', 'department', 'school'])
+            ->with(['user', 'avatarUpload', 'department', 'school'])
             ->where('user_id', $userId)
             ->where('school_id', $schoolId)
             ->first();
@@ -59,6 +59,6 @@ class StudentRepository extends BaseRepository implements StudentRepositoryInter
     {
         $student->update($data);
 
-        return $student->fresh(['user.avatarUpload', 'department', 'school']) ?? $student;
+        return $student->fresh(['user', 'avatarUpload', 'department', 'school']) ?? $student;
     }
 }

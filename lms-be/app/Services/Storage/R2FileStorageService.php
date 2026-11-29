@@ -80,56 +80,54 @@ class R2FileStorageService implements FileStorageServiceInterface
 
     public function createPresignedUpload(User $user, CreatePresignedUploadRequestDto $dto): PresignedUploadResponseDto
     {
-        $this->assertCategoryPolicy($dto);
+        $this->assertCategoryPolicyFor($dto->category, $dto->mimeType, $dto->fileSize);
 
         $schoolId = $this->resolveSchoolId($user);
-        $diskName = (string) config('filesystems.presigned.disk', 'r2');
-        $disk = $this->resolveAdapter($diskName);
-        $bucket = (string) config("filesystems.disks.{$diskName}.bucket", '');
-        $ttlMinutes = max(1, (int) config('filesystems.presigned.upload_ttl_minutes', 10));
-        $expiresAt = now()->addMinutes($ttlMinutes);
-
         $uploadUuid = Str::uuid()->toString();
         $objectKey = $this->buildObjectKey($schoolId, $dto->category, $uploadUuid, $dto->fileName, $dto->mimeType);
 
-        /** @var array{url: string, headers: array<string, array<int, string>|string>} $signed */
-        $signed = $disk->temporaryUploadUrl($objectKey, $expiresAt, [
-            'ContentType' => $dto->mimeType,
-        ]);
+        return $this->issuePresignedUpload(
+            schoolId: $schoolId,
+            userId: (int) $user->id,
+            category: $dto->category,
+            uploadUuid: $uploadUuid,
+            objectKey: $objectKey,
+            originalName: $dto->fileName,
+            mimeType: $dto->mimeType,
+            fileSize: $dto->fileSize,
+            visibility: $dto->visibility,
+        );
+    }
 
-        $record = $this->repositories->imageUploads()->create([
-            'image_uploads_id' => $uploadUuid,
-            'school_id' => $schoolId,
-            'uploaded_by' => (int) $user->id,
-            'disk' => $diskName,
-            'bucket' => $bucket !== '' ? $bucket : $diskName,
-            'object_key' => $objectKey,
-            'original_name' => $this->sanitizeOriginalName($dto->fileName),
-            'mime_type' => $dto->mimeType,
-            'file_size' => $dto->fileSize,
-            'category' => $dto->category,
-            'visibility' => $dto->visibility,
-            'status' => ImageUpload::STATUS_PENDING,
-            'expires_at' => $expiresAt,
-            'created_by' => (int) $user->id,
-            'updated_by' => (int) $user->id,
-        ]);
+    public function createPresignedUploadForResource(
+        int $schoolId,
+        int $userId,
+        string $category,
+        string $keyPrefix,
+        string $originalName,
+        string $mimeType,
+        int $fileSize,
+        string $visibility = ImageUpload::VISIBILITY_PRIVATE
+    ): PresignedUploadResponseDto {
+        $normalizedCategory = strtoupper(trim($category));
+        $normalizedMime = strtolower(trim($mimeType));
+        $this->assertCategoryPolicyFor($normalizedCategory, $normalizedMime, $fileSize);
 
-        $headers = $signed['headers'];
-        if (! array_key_exists('Content-Type', $headers) && ! array_key_exists('content-type', $headers)) {
-            $headers['Content-Type'] = $dto->mimeType;
-        }
+        $uploadUuid = Str::uuid()->toString();
+        $extension = $this->resolveExtension($originalName, $normalizedMime);
+        $objectKey = sprintf('%s/%s/%s.%s', trim($keyPrefix, '/'), now()->format('Y/m/d'), $uploadUuid, $extension);
+        $resolvedName = $originalName !== '' ? $originalName : "upload-{$uploadUuid}.{$extension}";
 
-        return new PresignedUploadResponseDto(
-            id: (int) $record->id,
-            uploadId: (string) $record->image_uploads_id,
-            category: (string) $record->category,
-            objectKey: (string) $record->object_key,
-            uploadUrl: (string) $signed['url'],
-            method: 'PUT',
-            headers: $headers,
-            expiresAt: $expiresAt->toIso8601String(),
-            status: (string) $record->status,
+        return $this->issuePresignedUpload(
+            schoolId: $schoolId,
+            userId: $userId,
+            category: $normalizedCategory,
+            uploadUuid: $uploadUuid,
+            objectKey: $objectKey,
+            originalName: $resolvedName,
+            mimeType: $normalizedMime,
+            fileSize: $fileSize,
+            visibility: strtoupper(trim($visibility)),
         );
     }
 
@@ -151,22 +149,7 @@ class R2FileStorageService implements FileStorageServiceInterface
         }
 
         $disk = $this->resolveAdapter((string) $record->disk);
-        $objectKey = (string) $record->object_key;
-        if (! $disk->exists($objectKey)) {
-            throw new ConflictHttpException('Tệp chưa tồn tại trên kho lưu trữ R2. Vui lòng hoàn tất bước PUT lên presigned URL trước khi xác nhận.');
-        }
-
-        $resolvedMime = $this->verifyMagicBytesOrFail($disk, $record, (int) $user->id);
-        $actualSize = $disk->size($objectKey);
-
-        /** @var ImageUpload $updated */
-        $updated = $this->repositories->imageUploads()->update($record, [
-            'status' => ImageUpload::STATUS_UPLOADED,
-            'mime_type' => $resolvedMime,
-            'file_size' => $actualSize > 0 ? $actualSize : $record->file_size,
-            'uploaded_at' => now(),
-            'updated_by' => (int) $user->id,
-        ]);
+        $updated = $this->verifyAndMarkUploaded($disk, $record, (int) $user->id);
 
         return $this->mapToUploadFileResponseDto($updated);
     }
@@ -188,24 +171,43 @@ class R2FileStorageService implements FileStorageServiceInterface
         }
 
         $disk = $this->resolveAdapter((string) $record->disk);
+
+        return $this->signDownloadUrl($disk, $record, $dto->disposition);
+    }
+
+    public function generateDownloadUrlForRecord(
+        ImageUpload $record,
+        int $actorUserId,
+        string $disposition = PresignedDownloadRequestDto::DISPOSITION_INLINE
+    ): PresignedDownloadResponseDto {
+        $disk = $this->resolveAdapter((string) $record->disk);
+
+        if ($record->status === ImageUpload::STATUS_PENDING) {
+            $record = $this->verifyAndMarkUploaded($disk, $record, $actorUserId);
+        } elseif ($record->status !== ImageUpload::STATUS_UPLOADED) {
+            throw new ConflictHttpException('Tệp không ở trạng thái hợp lệ để tải xuống.');
+        }
+
+        return $this->signDownloadUrl($disk, $record, $disposition);
+    }
+
+    public function tryGenerateSingleDownloadUrl(ImageUpload $record): ?string
+    {
+        if ($record->status !== ImageUpload::STATUS_UPLOADED) {
+            return null;
+        }
+
+        $publicUrl = $record->resolvePublicUrl();
+        if ($publicUrl !== null) {
+            return $publicUrl;
+        }
+
+        $disk = $this->resolveAdapter((string) $record->disk);
         $ttlMinutes = max(1, (int) config('filesystems.presigned.download_ttl_minutes', 15));
-        $expiresAt = now()->addMinutes($ttlMinutes);
-        $safeFileName = str_replace(['"', '\\', "\r", "\n"], '', (string) $record->original_name);
 
-        $downloadUrl = $disk->temporaryUrl((string) $record->object_key, $expiresAt, [
+        return $disk->temporaryUrl((string) $record->object_key, now()->addMinutes($ttlMinutes), [
             'ResponseContentType' => (string) $record->mime_type,
-            'ResponseContentDisposition' => sprintf('%s; filename="%s"', $dto->disposition, $safeFileName),
         ]);
-
-        return new PresignedDownloadResponseDto(
-            id: (int) $record->id,
-            uploadId: (string) $record->image_uploads_id,
-            originalName: (string) $record->original_name,
-            mimeType: (string) $record->mime_type,
-            fileSize: (int) $record->file_size,
-            downloadUrl: $downloadUrl,
-            expiresAt: $expiresAt->toIso8601String(),
-        );
     }
 
     public function deleteUpload(User $user, int $uploadId): void
@@ -322,23 +324,168 @@ class R2FileStorageService implements FileStorageServiceInterface
         return is_string($content) ? substr($content, 0, self::MAGIC_BYTES_SAMPLE_LENGTH) : '';
     }
 
-    private function assertCategoryPolicy(CreatePresignedUploadRequestDto $dto): void
+    private function issuePresignedUpload(
+        int $schoolId,
+        int $userId,
+        string $category,
+        string $uploadUuid,
+        string $objectKey,
+        string $originalName,
+        string $mimeType,
+        int $fileSize,
+        string $visibility
+    ): PresignedUploadResponseDto {
+        $diskName = (string) config('filesystems.presigned.disk', 'r2');
+        $disk = $this->resolveAdapter($diskName);
+        $bucket = (string) config("filesystems.disks.{$diskName}.bucket", '');
+        $ttlMinutes = max(1, (int) config('filesystems.presigned.upload_ttl_minutes', 10));
+        $expiresAt = now()->addMinutes($ttlMinutes);
+
+        /** @var array{url: string, headers: array<string, array<int, string>|string>} $signed */
+        $signed = $disk->temporaryUploadUrl($objectKey, $expiresAt, [
+            'ContentType' => $mimeType,
+        ]);
+
+        $record = $this->repositories->imageUploads()->create([
+            'image_uploads_id' => $uploadUuid,
+            'school_id' => $schoolId,
+            'uploaded_by' => $userId,
+            'disk' => $diskName,
+            'bucket' => $bucket !== '' ? $bucket : $diskName,
+            'object_key' => $objectKey,
+            'original_name' => $this->sanitizeOriginalName($originalName),
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
+            'category' => $category,
+            'visibility' => $visibility,
+            'status' => ImageUpload::STATUS_PENDING,
+            'expires_at' => $expiresAt,
+            'created_by' => $userId,
+            'updated_by' => $userId,
+        ]);
+
+        $headers = $signed['headers'];
+        if (! array_key_exists('Content-Type', $headers) && ! array_key_exists('content-type', $headers)) {
+            $headers['Content-Type'] = $mimeType;
+        }
+
+        return new PresignedUploadResponseDto(
+            id: (int) $record->id,
+            uploadId: (string) $record->image_uploads_id,
+            category: (string) $record->category,
+            objectKey: (string) $record->object_key,
+            uploadUrl: (string) $signed['url'],
+            method: 'PUT',
+            headers: $headers,
+            expiresAt: $expiresAt->toIso8601String(),
+            status: (string) $record->status,
+        );
+    }
+
+    private function verifyAndMarkUploaded(FilesystemAdapter $disk, ImageUpload $record, int $actorId): ImageUpload
     {
-        $policy = self::CATEGORY_POLICIES[$dto->category] ?? self::CATEGORY_POLICIES[ImageUpload::CATEGORY_GENERAL];
+        $objectKey = (string) $record->object_key;
+        if (! $disk->exists($objectKey)) {
+            throw new ConflictHttpException('Tệp chưa tồn tại trên kho lưu trữ R2. Vui lòng hoàn tất bước PUT lên presigned URL trước khi xác nhận.');
+        }
+
+        $actualSize = $disk->size($objectKey);
+        $category = (string) $record->category;
+        $maxBytes = $this->resolveEffectiveMaxMb($category) * 1024 * 1024;
+        if ($actualSize > $maxBytes) {
+            $disk->delete($objectKey);
+            $this->repositories->imageUploads()->update($record, [
+                'status' => ImageUpload::STATUS_FAILED,
+                'updated_by' => $actorId,
+            ]);
+
+            throw ValidationException::withMessages([
+                'file' => ['Dung lượng tệp thực tế vượt quá giới hạn tối đa cho danh mục ' . $category . '.'],
+            ]);
+        }
+
+        $resolvedMime = $this->verifyMagicBytesOrFail($disk, $record, $actorId);
+
+        /** @var ImageUpload $updated */
+        $updated = $this->repositories->imageUploads()->update($record, [
+            'status' => ImageUpload::STATUS_UPLOADED,
+            'mime_type' => $resolvedMime,
+            'file_size' => $actualSize > 0 ? $actualSize : $record->file_size,
+            'uploaded_at' => now(),
+            'updated_by' => $actorId,
+        ]);
+
+        return $updated;
+    }
+
+    private function signDownloadUrl(
+        FilesystemAdapter $disk,
+        ImageUpload $record,
+        string $disposition
+    ): PresignedDownloadResponseDto {
+        $ttlMinutes = max(1, (int) config('filesystems.presigned.download_ttl_minutes', 15));
+        $expiresAt = now()->addMinutes($ttlMinutes);
+        $safeFileName = str_replace(['"', '\\', "\r", "\n"], '', (string) $record->original_name);
+
+        $downloadUrl = $disk->temporaryUrl((string) $record->object_key, $expiresAt, [
+            'ResponseContentType' => (string) $record->mime_type,
+            'ResponseContentDisposition' => sprintf('%s; filename="%s"', $disposition, $safeFileName),
+        ]);
+
+        return new PresignedDownloadResponseDto(
+            id: (int) $record->id,
+            uploadId: (string) $record->image_uploads_id,
+            originalName: (string) $record->original_name,
+            mimeType: (string) $record->mime_type,
+            fileSize: (int) $record->file_size,
+            downloadUrl: $downloadUrl,
+            expiresAt: $expiresAt->toIso8601String(),
+        );
+    }
+
+    private function assertCategoryPolicyFor(string $category, string $mimeType, int $fileSize): void
+    {
+        $policy = self::CATEGORY_POLICIES[$category] ?? self::CATEGORY_POLICIES[ImageUpload::CATEGORY_GENERAL];
+        $effectiveMaxMb = $this->resolveEffectiveMaxMb($category);
+
+        if (! in_array($mimeType, $policy['mimes'], true)) {
+            throw ValidationException::withMessages([
+                'mimeType' => ['Định dạng tệp không được hỗ trợ cho danh mục ' . $category . '.'],
+            ]);
+        }
+
+        if ($fileSize > $effectiveMaxMb * 1024 * 1024) {
+            throw ValidationException::withMessages([
+                'fileSize' => ['Dung lượng tệp vượt quá giới hạn tối đa ' . $effectiveMaxMb . ' MB cho danh mục ' . $category . '.'],
+            ]);
+        }
+    }
+
+    private function resolveEffectiveMaxMb(string $category): int
+    {
+        $policy = self::CATEGORY_POLICIES[$category] ?? self::CATEGORY_POLICIES[ImageUpload::CATEGORY_GENERAL];
         $globalMaxMb = max(1, (int) config('filesystems.presigned.max_upload_size_mb', 20));
-        $effectiveMaxMb = min($policy['max_mb'], $globalMaxMb);
 
-        if (! in_array($dto->mimeType, $policy['mimes'], true)) {
-            throw ValidationException::withMessages([
-                'mimeType' => ['Định dạng tệp không được hỗ trợ cho danh mục ' . $dto->category . '.'],
-            ]);
+        return min($policy['max_mb'], $globalMaxMb);
+    }
+
+    private function resolveExtension(string $originalName, string $mimeType): string
+    {
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $extension = preg_replace('/[^a-z0-9]/', '', $extension) ?? '';
+
+        if ($extension !== '') {
+            return $extension;
         }
 
-        if ($dto->fileSize > $effectiveMaxMb * 1024 * 1024) {
-            throw ValidationException::withMessages([
-                'fileSize' => ['Dung lượng tệp vượt quá giới hạn tối đa ' . $effectiveMaxMb . ' MB cho danh mục ' . $dto->category . '.'],
-            ]);
-        }
+        return match ($mimeType) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/svg+xml' => 'svg',
+            'application/pdf' => 'pdf',
+            default => 'bin',
+        };
     }
 
     private function resolveSchoolId(User $user): int
@@ -372,19 +519,7 @@ class R2FileStorageService implements FileStorageServiceInterface
         string $mimeType
     ): string {
         $categorySlug = Str::slug(strtolower($category), '-');
-        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-        $extension = preg_replace('/[^a-z0-9]/', '', $extension) ?? '';
-
-        if ($extension === '') {
-            $extension = match ($mimeType) {
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-                'image/svg+xml' => 'svg',
-                'application/pdf' => 'pdf',
-                default => 'bin',
-            };
-        }
+        $extension = $this->resolveExtension($originalName, $mimeType);
 
         return sprintf(
             'schools/%d/%s/%s/%s.%s',

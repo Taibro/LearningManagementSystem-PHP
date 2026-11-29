@@ -45,6 +45,8 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
         ->group(function () {
             Route::get('/profile', [StudentProfileController::class, 'show'])->name('version.student.profile.show');
             Route::put('/profile', [StudentProfileController::class, 'update'])->name('version.student.profile.update');
+            Route::post('/profile/avatar/upload-url', [StudentProfileController::class, 'getAvatarUploadUrl'])->name('version.student.profile.avatar.upload-url');
+            Route::get('/profile/avatar/download-url', [StudentProfileController::class, 'getAvatarDownloadUrl'])->name('version.student.profile.avatar.download-url');
         });
 
     Route::prefix('uploads')

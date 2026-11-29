@@ -1021,6 +1021,194 @@
                     }
                 ]
             }
+        },
+        "/api/{version}/student/profile/avatar/upload-url": {
+            "post": {
+                "tags": [
+                    "Student Profile"
+                ],
+                "summary": "Generate presigned PUT URL to upload student avatar and link reference in students table",
+                "description": "POST /api/{version}/student/profile/avatar/upload-url",
+                "operationId": "getStudentAvatarUploadUrl",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GetStudentAvatarUploadUrlRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Presigned upload URL generated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StudentAvatarUploadUrlResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student profile or active school not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid content type or file size",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/student/profile/avatar/download-url": {
+            "get": {
+                "tags": [
+                    "Student Profile"
+                ],
+                "summary": "Generate presigned GET URL to view or download the authenticated student avatar",
+                "description": "GET /api/{version}/student/profile/avatar/download-url",
+                "operationId": "getStudentAvatarDownloadUrl",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "disposition",
+                        "in": "query",
+                        "description": "inline or attachment",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "inline"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Presigned download URL generated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PresignedDownloadResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student profile or avatar not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Avatar binary not yet uploaded to R2",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Spoofed file magic bytes rejected",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1643,6 +1831,60 @@
                 },
                 "type": "object"
             },
+            "GetStudentAvatarUploadUrlRequestDto": {
+                "title": "Get Student Avatar Upload URL Request",
+                "description": "Payload to generate a Cloudflare R2 presigned PUT URL for student avatar upload",
+                "required": [
+                    "contentType",
+                    "fileSize"
+                ],
+                "properties": {
+                    "contentType": {
+                        "description": "Image MIME type: image/jpeg | image/png | image/webp",
+                        "type": "string"
+                    },
+                    "fileSize": {
+                        "description": "File size in bytes (max 5 MB)",
+                        "type": "integer"
+                    },
+                    "fileName": {
+                        "description": "Optional original file name",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "StudentAvatarUploadUrlResponseDto": {
+                "title": "Student Avatar Upload URL Response",
+                "description": "Presigned PUT URL and metadata linked to students.avatar_upload_id",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "uploadId": {
+                        "description": "Public UUID of the image_uploads record",
+                        "type": "string"
+                    },
+                    "presignedUrl": {
+                        "type": "string"
+                    },
+                    "method": {
+                        "type": "string"
+                    },
+                    "objectKey": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    },
+                    "requiredHeaders": {
+                        "type": "object",
+                        "additionalProperties": true
+                    }
+                },
+                "type": "object"
+            },
             "StudentProfileResponseDto": {
                 "title": "Student Profile Response",
                 "description": "Detailed student profile payload for Student Portal",
@@ -1741,11 +1983,6 @@
                     },
                     "address": {
                         "type": "string",
-                        "nullable": true
-                    },
-                    "avatarUploadId": {
-                        "description": "Confirmed ImageUpload ID (category = AVATAR) to link as user avatar",
-                        "type": "integer",
                         "nullable": true
                     }
                 },

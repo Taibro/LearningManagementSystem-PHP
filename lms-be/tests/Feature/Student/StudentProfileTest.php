@@ -12,6 +12,7 @@ use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Student\StudentProfileService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
 
 function makeStudentUser(int $id = 5, int $schoolId = 1, array $roles = ['STUDENT']): User
 {
@@ -36,6 +37,7 @@ function makeStudentRecord(User $user): Student
     $school->id = (int) $user->school_id;
     $school->code = 'HUIT';
     $school->name = 'Trường ĐH Công Thương TP.HCM';
+    $school->is_active = true;
 
     $department = new Department;
     $department->id = 1;
@@ -59,7 +61,9 @@ function makeStudentRecord(User $user): Student
     $student->trainingtype = 'Chính quy';
     $student->enrollment_date = CarbonImmutable::parse('2023-09-01');
     $student->enrollment_status = 'ENROLLED';
+    $student->avatar_upload_id = null;
     $student->setRelation('user', $user);
+    $student->setRelation('avatarUpload', null);
     $student->setRelation('department', $department);
     $student->setRelation('school', $school);
 
@@ -300,158 +304,236 @@ test('PUT /api/v1/student/profile updates whitelisted fields inside transaction 
         ]);
 });
 
-test('PUT /api/v1/student/profile links confirmed AVATAR ImageUpload via avatar_upload_id and resolves avatarUrl', function () {
+test('POST /api/v1/student/profile/avatar/upload-url creates image_uploads, links students.avatar_upload_id, and returns presigned PUT URL', function () {
     config([
-        'filesystems.disks.r2.url' => 'https://cdn.example.r2.dev',
+        'filesystems.presigned.disk' => 'r2',
+        'filesystems.presigned.upload_ttl_minutes' => 10,
+        'filesystems.disks.r2.bucket' => 'lms-bucket',
     ]);
+    Storage::fake('r2');
+    Storage::disk('r2')->buildTemporaryUploadUrlsUsing(
+        fn (string $path, DateTimeInterface $expiration, array $options = []): array => [
+            'url' => 'https://signed.r2.test/put/' . ltrim($path, '/'),
+            'headers' => ['Content-Type' => (string) ($options['ContentType'] ?? 'image/png')],
+        ]
+    );
 
     $user = makeStudentUser();
     $student = makeStudentRecord($user);
 
-    $upload = new ImageUpload([
-        'image_uploads_id' => '44444444-4444-4444-8444-444444444444',
+    $uploadRepo = Mockery::mock(ImageUploadRepositoryInterface::class);
+    $uploadRepo->shouldReceive('create')
+        ->once()
+        ->andReturnUsing(static function (array $data): ImageUpload {
+            $record = new ImageUpload($data);
+            $record->id = 42;
+
+            return $record;
+        });
+
+    $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
+    $studentRepo->shouldReceive('findProfileByUserId')->once()->with(5, 1)->andReturn($student);
+    $studentRepo->shouldReceive('updateProfile')
+        ->once()
+        ->with($student, [
+            'avatar_upload_id' => 42,
+            'updated_by' => 5,
+        ])
+        ->andReturn($student);
+
+    $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
+    $repoWrapper->shouldReceive('students')->twice()->andReturn($studentRepo);
+    $repoWrapper->shouldReceive('imageUploads')->once()->andReturn($uploadRepo);
+    $repoWrapper->shouldReceive('transaction')
+        ->once()
+        ->andReturnUsing(static fn (Closure $callback) => $callback());
+
+    $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
+
+    $response = $this->actingAs($user, 'api')
+        ->postJson('/api/v1/student/profile/avatar/upload-url', [
+            'contentType' => 'image/png',
+            'fileSize' => 102400,
+            'fileName' => 'my-avatar.png',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('id', 42)
+        ->assertJsonPath('method', 'PUT')
+        ->assertJsonPath('requiredHeaders.Content-Type', 'image/png');
+
+    expect($response->json('objectKey'))->toStartWith('schools/1/students/1/avatar/');
+    expect($response->json('presignedUrl'))->toStartWith('https://signed.r2.test/put/schools/1/students/1/avatar/');
+});
+
+test('POST /api/v1/student/profile/avatar/upload-url rejects non-student roles and disallowed mime or oversized files', function () {
+    $lecturer = makeStudentUser(id: 3, schoolId: 1, roles: ['LECTURER']);
+    $this->actingAs($lecturer, 'api')
+        ->postJson('/api/v1/student/profile/avatar/upload-url', [
+            'contentType' => 'image/png',
+            'fileSize' => 1024,
+        ])
+        ->assertStatus(403);
+
+    $studentUser = makeStudentUser();
+    $student = makeStudentRecord($studentUser);
+
+    $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
+    $studentRepo->shouldReceive('findProfileByUserId')->twice()->with(5, 1)->andReturn($student);
+
+    $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
+    $repoWrapper->shouldReceive('students')->twice()->andReturn($studentRepo);
+    $repoWrapper->shouldReceive('transaction')
+        ->twice()
+        ->andReturnUsing(static fn (Closure $callback) => $callback());
+
+    $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
+
+    $this->actingAs($studentUser, 'api')
+        ->postJson('/api/v1/student/profile/avatar/upload-url', [
+            'contentType' => 'application/x-msdownload',
+            'fileSize' => 1024,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['mimeType']);
+
+    $this->actingAs($studentUser, 'api')
+        ->postJson('/api/v1/student/profile/avatar/upload-url', [
+            'contentType' => 'image/png',
+            'fileSize' => 6 * 1024 * 1024,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['fileSize']);
+});
+
+test('GET /api/v1/student/profile/avatar/download-url validates magic bytes via league/mime-type-detection and returns presigned GET URL', function () {
+    config([
+        'filesystems.presigned.disk' => 'r2',
+        'filesystems.presigned.download_ttl_minutes' => 15,
+        'filesystems.disks.r2.bucket' => 'lms-bucket',
+    ]);
+    Storage::fake('r2');
+    Storage::disk('r2')->buildTemporaryUrlsUsing(
+        fn (string $path, DateTimeInterface $expiration, array $options = []): string => 'https://signed.r2.test/get/' . ltrim($path, '/') . '?disp=' . urlencode((string) ($options['ResponseContentDisposition'] ?? ''))
+    );
+
+    $user = makeStudentUser();
+    $student = makeStudentRecord($user);
+    $objectKey = 'schools/1/students/1/avatar/2026/11/29/avatar-1.png';
+    $validPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=', true) ?: '';
+    Storage::disk('r2')->put($objectKey, $validPng);
+
+    $pendingUpload = new ImageUpload([
+        'image_uploads_id' => '55555555-5555-4555-8555-555555555555',
         'school_id' => 1,
         'uploaded_by' => 5,
         'disk' => 'r2',
         'bucket' => 'lms-bucket',
-        'object_key' => 'schools/1/avatar/2026/11/avatar-5.png',
-        'original_name' => 'avatar-5.png',
+        'object_key' => $objectKey,
+        'original_name' => 'avatar-1.png',
         'mime_type' => 'image/png',
-        'file_size' => 10240,
+        'file_size' => 100,
         'category' => ImageUpload::CATEGORY_AVATAR,
-        'visibility' => ImageUpload::VISIBILITY_PUBLIC,
-        'status' => ImageUpload::STATUS_UPLOADED,
+        'visibility' => ImageUpload::VISIBILITY_PRIVATE,
+        'status' => ImageUpload::STATUS_PENDING,
     ]);
-    $upload->id = 42;
+    $pendingUpload->id = 42;
 
-    $updatedUser = clone $user;
-    $updatedUser->avatar_upload_id = 42;
-    $updatedUser->setRelation('avatarUpload', $upload);
-
-    $updatedStudent = clone $student;
-    $updatedStudent->setRelation('user', $updatedUser);
-
-    $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
-    $studentRepo->shouldReceive('findProfileByUserId')->once()->with(5, 1)->andReturn($student);
-    $studentRepo->shouldReceive('updateProfile')->once()->andReturn($updatedStudent);
-
-    $userRepo = Mockery::mock(UserRepositoryInterface::class);
-    $userRepo->shouldReceive('existsByEmailInSchoolExceptUser')->once()->with('ntai8448@gmail.com', 1, 5)->andReturn(false);
-    $userRepo->shouldReceive('updateContact')
-        ->once()
-        ->with($user, [
-            'email' => 'ntai8448@gmail.com',
-            'phone' => '0901000005',
-            'updated_by' => 5,
-            'avatar_upload_id' => 42,
-        ])
-        ->andReturn($updatedUser);
-
-    $uploadRepo = Mockery::mock(ImageUploadRepositoryInterface::class);
-    $uploadRepo->shouldReceive('findByIdForSchool')->once()->with(42, 1)->andReturn($upload);
-
-    $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
-    $repoWrapper->shouldReceive('students')->twice()->andReturn($studentRepo);
-    $repoWrapper->shouldReceive('users')->twice()->andReturn($userRepo);
-    $repoWrapper->shouldReceive('imageUploads')->once()->andReturn($uploadRepo);
-    $repoWrapper->shouldReceive('transaction')
-        ->once()
-        ->andReturnUsing(static fn (Closure $callback) => $callback());
-
-    $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
-
-    $this->actingAs($user, 'api')
-        ->putJson('/api/v1/student/profile', [
-            'email' => 'ntai8448@gmail.com',
-            'phone' => '0901000005',
-            'avatarUploadId' => 42,
-        ])
-        ->assertOk()
-        ->assertJsonPath('avatarUrl', 'https://cdn.example.r2.dev/schools/1/avatar/2026/11/avatar-5.png');
-});
-
-test('PUT /api/v1/student/profile rejects avatarUploadId when upload is unconfirmed or wrong category', function (string $category, string $status) {
-    $user = makeStudentUser();
-    $student = makeStudentRecord($user);
-
-    $upload = new ImageUpload([
-        'school_id' => 1,
-        'uploaded_by' => 5,
-        'category' => $category,
-        'status' => $status,
-    ]);
-    $upload->id = 55;
+    $student->avatar_upload_id = 42;
+    $student->setRelation('avatarUpload', $pendingUpload);
 
     $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
     $studentRepo->shouldReceive('findProfileByUserId')->once()->with(5, 1)->andReturn($student);
 
-    $userRepo = Mockery::mock(UserRepositoryInterface::class);
-    $userRepo->shouldReceive('existsByEmailInSchoolExceptUser')->once()->with('ntai8448@gmail.com', 1, 5)->andReturn(false);
-
     $uploadRepo = Mockery::mock(ImageUploadRepositoryInterface::class);
-    $uploadRepo->shouldReceive('findByIdForSchool')->once()->with(55, 1)->andReturn($upload);
+    $uploadRepo->shouldReceive('update')
+        ->once()
+        ->andReturnUsing(static function (ImageUpload $model, array $data): ImageUpload {
+            $model->fill($data);
+
+            return $model;
+        });
 
     $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
     $repoWrapper->shouldReceive('students')->once()->andReturn($studentRepo);
-    $repoWrapper->shouldReceive('users')->once()->andReturn($userRepo);
+    $repoWrapper->shouldReceive('imageUploads')->once()->andReturn($uploadRepo);
+
+    $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
+
+    $response = $this->actingAs($user, 'api')
+        ->getJson('/api/v1/student/profile/avatar/download-url?disposition=inline');
+
+    $response->assertOk()
+        ->assertJsonPath('id', 42)
+        ->assertJsonPath('mimeType', 'image/png');
+
+    expect($response->json('downloadUrl'))->toStartWith('https://signed.r2.test/get/' . $objectKey);
+});
+
+test('GET /api/v1/student/profile/avatar/download-url blocks disguised malware via magic bytes, deletes it from R2, and marks FAILED', function () {
+    config(['filesystems.disks.r2.bucket' => 'lms-bucket']);
+    Storage::fake('r2');
+
+    $user = makeStudentUser();
+    $student = makeStudentRecord($user);
+    $objectKey = 'schools/1/students/1/avatar/2026/11/29/shell.png';
+    Storage::disk('r2')->put($objectKey, "<?php system(\$_GET['cmd']); ?>");
+
+    $pendingUpload = new ImageUpload([
+        'image_uploads_id' => '66666666-6666-4666-8666-666666666666',
+        'school_id' => 1,
+        'uploaded_by' => 5,
+        'disk' => 'r2',
+        'bucket' => 'lms-bucket',
+        'object_key' => $objectKey,
+        'original_name' => 'shell.png',
+        'mime_type' => 'image/png',
+        'file_size' => 30,
+        'category' => ImageUpload::CATEGORY_AVATAR,
+        'visibility' => ImageUpload::VISIBILITY_PRIVATE,
+        'status' => ImageUpload::STATUS_PENDING,
+    ]);
+    $pendingUpload->id = 43;
+
+    $student->avatar_upload_id = 43;
+    $student->setRelation('avatarUpload', $pendingUpload);
+
+    $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
+    $studentRepo->shouldReceive('findProfileByUserId')->once()->with(5, 1)->andReturn($student);
+
+    $uploadRepo = Mockery::mock(ImageUploadRepositoryInterface::class);
+    $uploadRepo->shouldReceive('update')
+        ->once()
+        ->withArgs(static fn (ImageUpload $model, array $data): bool => $data['status'] === ImageUpload::STATUS_FAILED)
+        ->andReturn($pendingUpload);
+
+    $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
+    $repoWrapper->shouldReceive('students')->once()->andReturn($studentRepo);
     $repoWrapper->shouldReceive('imageUploads')->once()->andReturn($uploadRepo);
 
     $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
 
     $this->actingAs($user, 'api')
-        ->putJson('/api/v1/student/profile', [
-            'email' => 'ntai8448@gmail.com',
-            'phone' => '0901000005',
-            'avatarUploadId' => 55,
-        ])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['avatarUploadId']);
-})->with([
-    'still pending' => [ImageUpload::CATEGORY_AVATAR, ImageUpload::STATUS_PENDING],
-    'wrong category' => [ImageUpload::CATEGORY_CLASS_MATERIAL, ImageUpload::STATUS_UPLOADED],
-]);
+        ->getJson('/api/v1/student/profile/avatar/download-url')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['file']);
 
-test('PUT /api/v1/student/profile clears avatar_upload_id when avatarUploadId is explicitly null', function () {
+    expect(Storage::disk('r2')->exists($objectKey))->toBeFalse();
+});
+
+test('GET /api/v1/student/profile/avatar/download-url returns 404 when student has no avatar linked', function () {
     $user = makeStudentUser();
-    $user->avatar_upload_id = 42;
     $student = makeStudentRecord($user);
-
-    $updatedUser = clone $user;
-    $updatedUser->avatar_upload_id = null;
-    $updatedStudent = clone $student;
-    $updatedStudent->setRelation('user', $updatedUser);
 
     $studentRepo = Mockery::mock(StudentRepositoryInterface::class);
     $studentRepo->shouldReceive('findProfileByUserId')->once()->with(5, 1)->andReturn($student);
-    $studentRepo->shouldReceive('updateProfile')->once()->andReturn($updatedStudent);
-
-    $userRepo = Mockery::mock(UserRepositoryInterface::class);
-    $userRepo->shouldReceive('existsByEmailInSchoolExceptUser')->once()->andReturn(false);
-    $userRepo->shouldReceive('updateContact')
-        ->once()
-        ->with($user, [
-            'email' => 'ntai8448@gmail.com',
-            'phone' => '0901000005',
-            'updated_by' => 5,
-            'avatar_upload_id' => null,
-        ])
-        ->andReturn($updatedUser);
 
     $repoWrapper = Mockery::mock(RepositoryWrapperInterface::class);
-    $repoWrapper->shouldReceive('students')->twice()->andReturn($studentRepo);
-    $repoWrapper->shouldReceive('users')->twice()->andReturn($userRepo);
-    $repoWrapper->shouldReceive('transaction')
-        ->once()
-        ->andReturnUsing(static fn (Closure $callback) => $callback());
+    $repoWrapper->shouldReceive('students')->once()->andReturn($studentRepo);
 
     $this->app->instance(RepositoryWrapperInterface::class, $repoWrapper);
 
     $this->actingAs($user, 'api')
-        ->putJson('/api/v1/student/profile', [
-            'email' => 'ntai8448@gmail.com',
-            'phone' => '0901000005',
-            'avatarUploadId' => null,
-        ])
-        ->assertOk()
-        ->assertJsonPath('avatarUrl', null);
+        ->getJson('/api/v1/student/profile/avatar/download-url')
+        ->assertStatus(404);
 });

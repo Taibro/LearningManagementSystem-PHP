@@ -3,9 +3,12 @@
  */
 export const API_ENDPOINTS = {
   AUTH: {
+    SCHOOLS_ACTIVE: '/schools/active',
     LOGIN: '/auth/login',
+    REGISTER: '/auth/register',
     LOGOUT: '/auth/logout',
-    REFRESH_TOKEN: '/auth/refresh-token',
+    REFRESH_TOKEN: '/auth/refresh',
+    ME: '/auth/me',
     CHANGE_PASSWORD: '/student/change-password',
   },
   STUDENT: {

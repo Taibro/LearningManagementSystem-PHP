@@ -1,11 +1,22 @@
 import { ENV } from '../config/env';
+import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { storageService } from '../services/storage';
+import { RefreshTokenResponse } from '../types/student.types';
 
 export type UnauthorizedCallback = () => void;
+
+const AUTH_SKIP_REFRESH_PATHS = [
+  API_ENDPOINTS.AUTH.LOGIN,
+  API_ENDPOINTS.AUTH.REGISTER,
+  API_ENDPOINTS.AUTH.REFRESH_TOKEN,
+  API_ENDPOINTS.AUTH.LOGOUT,
+];
 
 class ApiClient {
   private baseUrl: string;
   private token: string | null = null;
+  private refreshToken: string | null = null;
+  private refreshPromise: Promise<string | null> | null = null;
   private unauthorizedListeners: UnauthorizedCallback[] = [];
 
   constructor(baseUrl: string) {
@@ -15,9 +26,19 @@ class ApiClient {
   setToken(token: string | null) {
     this.token = token;
     if (token) {
-      storageService.setToken(token).catch(() => {});
+      storageService.setToken(token).catch(() => { });
     } else {
-      storageService.removeToken().catch(() => {});
+      storageService.removeToken().catch(() => { });
+    }
+  }
+
+  setTokens(accessToken: string | null, refreshToken: string | null) {
+    this.setToken(accessToken);
+    this.refreshToken = refreshToken;
+    if (refreshToken) {
+      storageService.setRefreshToken(refreshToken).catch(() => { });
+    } else {
+      storageService.removeRefreshToken().catch(() => { });
     }
   }
 
@@ -25,8 +46,12 @@ class ApiClient {
     return this.token;
   }
 
+  getRefreshToken(): string | null {
+    return this.refreshToken;
+  }
+
   /**
-   * Đăng ký callback khi nhận lỗi 401 Unauthorized
+   * Đăng ký callback khi nhận lỗi 401 Unauthorized (và không thể refresh)
    */
   onUnauthorized(callback: UnauthorizedCallback): () => void {
     this.unauthorizedListeners.push(callback);
@@ -37,7 +62,9 @@ class ApiClient {
 
   private handleUnauthorized() {
     this.token = null;
-    storageService.removeToken().catch(() => {});
+    this.refreshToken = null;
+    storageService.removeToken().catch(() => { });
+    storageService.removeRefreshToken().catch(() => { });
     this.unauthorizedListeners.forEach((cb) => {
       try {
         cb();
@@ -47,14 +74,67 @@ class ApiClient {
     });
   }
 
-  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  private async tryRefreshAccessToken(): Promise<string | null> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      try {
+        const storedRefresh = this.refreshToken || (await storageService.getRefreshToken());
+        if (!storedRefresh || ENV.USE_MOCK_DATA) {
+          return null;
+        }
+
+        const refreshUrl = `${this.baseUrl}${API_ENDPOINTS.AUTH.REFRESH_TOKEN}`;
+        const response = await fetch(refreshUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ refreshToken: storedRefresh }),
+        });
+
+        if (!response.ok) {
+          return null;
+        }
+
+        const data = (await response.json()) as RefreshTokenResponse;
+        const nextAccess = data?.accessToken || data?.token;
+        const nextRefresh = data?.refreshToken || storedRefresh;
+
+        if (!nextAccess) {
+          return null;
+        }
+
+        this.setTokens(nextAccess, nextRefresh);
+        return nextAccess;
+      } catch {
+        return null;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+
+    return this.refreshPromise;
+  }
+
+  async request<T>(endpoint: string, options: RequestInit = {}, allowRetry: boolean = true): Promise<T> {
+    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${this.baseUrl}${normalizedEndpoint}`;
 
     // Khôi phục token từ storage nếu RAM chưa có
     if (!this.token) {
       const savedToken = await storageService.getToken();
       if (savedToken) {
         this.token = savedToken;
+      }
+    }
+    if (!this.refreshToken) {
+      const savedRefresh = await storageService.getRefreshToken();
+      if (savedRefresh) {
+        this.refreshToken = savedRefresh;
       }
     }
 
@@ -81,16 +161,44 @@ class ApiClient {
       clearTimeout(timeoutId);
 
       if (response.status === 401) {
-        console.warn(`[ApiClient] 401 Unauthorized on ${endpoint}. Triggering logout interceptor.`);
-        this.handleUnauthorized();
-        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        const shouldSkipRefresh = AUTH_SKIP_REFRESH_PATHS.some((path) => normalizedEndpoint.startsWith(path));
+        if (allowRetry && !shouldSkipRefresh) {
+          const refreshedToken = await this.tryRefreshAccessToken();
+          if (refreshedToken) {
+            return await this.request<T>(endpoint, options, false);
+          }
+        }
+
+        if (!shouldSkipRefresh) {
+          console.warn(`[ApiClient] 401 Unauthorized on ${endpoint}. Triggering logout interceptor.`);
+          this.handleUnauthorized();
+          throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        }
+
+        let authErrorMessage = 'Thông tin đăng nhập không chính xác.';
+        try {
+          const errorData = await response.json();
+          if (errorData?.message) {
+            authErrorMessage = errorData.message;
+          }
+        } catch {
+          // Ignore non-JSON 401 error body
+        }
+        throw new Error(authErrorMessage);
       }
 
       if (!response.ok) {
         let errorMessage = `HTTP Error ${response.status}: ${response.statusText}`;
         try {
           const errorData = await response.json();
-          if (errorData?.message) {
+          if (errorData?.errors && typeof errorData.errors === 'object') {
+            const firstFieldErrors = Object.values(errorData.errors)[0];
+            if (Array.isArray(firstFieldErrors) && typeof firstFieldErrors[0] === 'string') {
+              errorMessage = firstFieldErrors[0];
+            } else if (errorData?.message) {
+              errorMessage = errorData.message;
+            }
+          } else if (errorData?.message) {
             errorMessage = errorData.message;
           } else if (errorData?.error) {
             errorMessage = errorData.error;

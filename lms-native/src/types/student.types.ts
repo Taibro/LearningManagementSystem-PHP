@@ -1,3 +1,61 @@
+export interface SchoolOption {
+  id: number;
+  value: string;
+  code: string;
+  label: string;
+  name: string;
+}
+
+export interface AuthTokenResponse {
+  token: string | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  expiresIn: number | null;
+  id: number;
+  userId: number;
+  usersId: string | null;
+  keycloakId: string | null;
+  userCode: string;
+  studentCode: string | null;
+  teacherCode: string | null;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  role: string;
+  roles: string[];
+  schoolId: number;
+  schoolCode: string | null;
+  schoolName: string;
+  require2fa: boolean;
+  requireSetup: boolean;
+}
+
+export interface AuthUserProfileResponse {
+  id: number;
+  userId: number;
+  usersId: string | null;
+  keycloakId: string | null;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  role: string;
+  roles: string[];
+  schoolId: number;
+  schoolCode: string | null;
+  schoolName: string | null;
+  studentCode: string | null;
+  teacherCode: string | null;
+}
+
+export interface RefreshTokenResponse {
+  token: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
 export interface StudentProfile {
   studentCode: string;
   fullName: string;
@@ -13,6 +71,10 @@ export interface StudentProfile {
   enrollmentYear: string;
   trainingDuration: number;
   yearLevel: number;
+  avatarUrl?: string | null;
+  schoolCode?: string | null;
+  schoolName?: string | null;
+  role?: string;
 }
 
 export interface StudentOverview {

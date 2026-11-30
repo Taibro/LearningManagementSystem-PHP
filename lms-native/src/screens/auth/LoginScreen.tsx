@@ -8,10 +8,15 @@ import {
   Platform,
   ScrollView,
   Alert,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/colors';
 import { Shadows } from '../../constants/theme';
+import { ENV } from '../../config/env';
+import { studentApi } from '../../api/studentApi';
+import { SchoolOption } from '../../types/student.types';
 import { AppTextInput, AppButton, AppCard } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import { validateStudentCode, validatePassword } from '../../utils';
@@ -21,9 +26,22 @@ interface Props {
   onLoginSuccess?: () => void;
 }
 
-export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
-  const { login, savedStudentCode, rememberMe: initialRememberMe } = useAuth();
+const FALLBACK_SCHOOLS: SchoolOption[] = [
+  {
+    id: 1,
+    value: ENV.SCHOOL_CODE,
+    code: ENV.SCHOOL_CODE,
+    label: 'Trường ĐH Công Thương TP.HCM (HUIT)',
+    name: 'Trường ĐH Công Thương TP.HCM',
+  },
+];
 
+export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
+  const { login, savedStudentCode, savedSchoolCode, rememberMe: initialRememberMe } = useAuth();
+
+  const [schools, setSchools] = useState<SchoolOption[]>(FALLBACK_SCHOOLS);
+  const [selectedSchoolCode, setSelectedSchoolCode] = useState(savedSchoolCode || ENV.SCHOOL_CODE);
+  const [schoolModalVisible, setSchoolModalVisible] = useState(false);
   const [studentCode, setStudentCode] = useState(savedStudentCode || '');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(initialRememberMe);
@@ -32,11 +50,36 @@ export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
   const [pwdError, setPwdError] = useState('');
 
   useEffect(() => {
+    let mounted = true;
+    studentApi
+      .getActiveSchools()
+      .then((list) => {
+        if (mounted && Array.isArray(list) && list.length > 0) {
+          setSchools(list);
+          if (!list.some((item) => item.code === selectedSchoolCode)) {
+            setSelectedSchoolCode(list[0].code);
+          }
+        }
+      })
+      .catch(() => {
+        // Keep fallback school list when offline
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [selectedSchoolCode]);
+
+  useEffect(() => {
     if (savedStudentCode) {
       setStudentCode(savedStudentCode);
       setRememberMe(true);
     }
-  }, [savedStudentCode]);
+    if (savedSchoolCode) {
+      setSelectedSchoolCode(savedSchoolCode);
+    }
+  }, [savedStudentCode, savedSchoolCode]);
+
+  const selectedSchool = schools.find((s) => s.code === selectedSchoolCode) || schools[0];
 
   const handleLogin = async () => {
     setCodeError('');
@@ -44,7 +87,7 @@ export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
 
     const codeVal = validateStudentCode(studentCode);
     if (!codeVal.isValid) {
-      setCodeError(codeVal.message || 'Mã sinh viên không hợp lệ');
+      setCodeError(codeVal.message || 'Mã sinh viên hoặc Email không hợp lệ');
       return;
     }
 
@@ -56,7 +99,7 @@ export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
 
     setLoading(true);
     try {
-      const success = await login(studentCode.trim(), password, rememberMe);
+      const success = await login(studentCode.trim(), password, rememberMe, selectedSchoolCode);
       if (success) {
         onLoginSuccess?.();
       } else {
@@ -90,15 +133,22 @@ export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
         <AppCard style={styles.card} variant="elevated" padding="lg">
           {/* School selector */}
           <Text style={styles.label}>{t('auth.campus')}</Text>
-          <View style={styles.schoolBox}>
+          <TouchableOpacity
+            style={styles.schoolBox}
+            onPress={() => setSchoolModalVisible(true)}
+            activeOpacity={0.75}
+          >
             <Ionicons name="business-outline" size={18} color={Colors.primary} style={{ marginRight: 8 }} />
-            <Text style={styles.schoolBoxText}>Trường ĐH Công Thương TP.HCM (HUIT)</Text>
-          </View>
+            <Text style={styles.schoolBoxText} numberOfLines={1}>
+              {selectedSchool?.label || 'Trường ĐH Công Thương TP.HCM (HUIT)'}
+            </Text>
+            <Ionicons name="chevron-down" size={18} color={Colors.primary} />
+          </TouchableOpacity>
 
-          {/* Student code input */}
+          {/* Student code / email input */}
           <AppTextInput
             label={t('auth.studentCode')}
-            placeholder="Nhập MSSV (ví dụ: 2001210001)"
+            placeholder="Nhập MSSV hoặc Email (ví dụ: 2001230773)"
             value={studentCode}
             onChangeText={(txt) => {
               setStudentCode(txt);
@@ -168,6 +218,45 @@ export const LoginScreen: React.FC<Props> = ({ onLoginSuccess }) => {
           <Text style={styles.footerVer}>Phiên bản 1.0.0 (Enterprise Architecture)</Text>
         </View>
       </ScrollView>
+
+      {/* School Picker Modal */}
+      <Modal
+        visible={schoolModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSchoolModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setSchoolModalVisible(false)}
+        >
+          <View style={styles.modalCard} onStartShouldSetResponder={() => true}>
+            <Text style={styles.modalTitle}>Chọn trường / Cơ sở đào tạo</Text>
+            <FlatList
+              data={schools}
+              keyExtractor={(item) => item.code}
+              renderItem={({ item }) => {
+                const isSelected = item.code === selectedSchoolCode;
+                return (
+                  <TouchableOpacity
+                    style={[styles.schoolOption, isSelected && styles.schoolOptionSelected]}
+                    onPress={() => {
+                      setSelectedSchoolCode(item.code);
+                      setSchoolModalVisible(false);
+                    }}
+                  >
+                    <Text style={[styles.schoolOptionText, isSelected && styles.schoolOptionTextSelected]}>
+                      {item.label}
+                    </Text>
+                    {isSelected && <Ionicons name="checkmark" size={18} color={Colors.primary} />}
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </KeyboardAvoidingView>
   );
 };
@@ -284,5 +373,46 @@ const styles = StyleSheet.create({
   footerVer: {
     fontSize: 11,
     color: Colors.textLight,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    maxHeight: '60%',
+    ...Shadows.md,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 12,
+  },
+  schoolOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginBottom: 6,
+  },
+  schoolOptionSelected: {
+    backgroundColor: Colors.primaryLight,
+  },
+  schoolOptionText: {
+    fontSize: 14,
+    color: Colors.text,
+    flex: 1,
+    marginRight: 8,
+  },
+  schoolOptionTextSelected: {
+    color: Colors.primary,
+    fontWeight: '600',
   },
 });

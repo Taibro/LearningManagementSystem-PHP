@@ -26,9 +26,9 @@ class ApiClient {
   setToken(token: string | null) {
     this.token = token;
     if (token) {
-      storageService.setToken(token).catch(() => {});
+      storageService.setToken(token).catch(() => { });
     } else {
-      storageService.removeToken().catch(() => {});
+      storageService.removeToken().catch(() => { });
     }
   }
 
@@ -36,9 +36,9 @@ class ApiClient {
     this.setToken(accessToken);
     this.refreshToken = refreshToken;
     if (refreshToken) {
-      storageService.setRefreshToken(refreshToken).catch(() => {});
+      storageService.setRefreshToken(refreshToken).catch(() => { });
     } else {
-      storageService.removeRefreshToken().catch(() => {});
+      storageService.removeRefreshToken().catch(() => { });
     }
   }
 
@@ -63,8 +63,8 @@ class ApiClient {
   private handleUnauthorized() {
     this.token = null;
     this.refreshToken = null;
-    storageService.removeToken().catch(() => {});
-    storageService.removeRefreshToken().catch(() => {});
+    storageService.removeToken().catch(() => { });
+    storageService.removeRefreshToken().catch(() => { });
     this.unauthorizedListeners.forEach((cb) => {
       try {
         cb();

@@ -8,8 +8,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEYS = {
   TOKEN: 'lms_auth_token',
+  REFRESH_TOKEN: 'lms_auth_refresh_token',
   USER: 'lms_auth_user',
   SAVED_STUDENT_CODE: 'lms_saved_student_code',
+  SAVED_SCHOOL_CODE: 'lms_saved_school_code',
   REMEMBER_ME: 'lms_remember_me',
   THEME: 'lms_app_theme',
   LANGUAGE: 'lms_app_language',
@@ -58,6 +60,7 @@ class StorageService {
       this.memoryCache.clear();
       await Promise.all([
         AsyncStorage.removeItem(STORAGE_KEYS.TOKEN),
+        AsyncStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN),
         AsyncStorage.removeItem(STORAGE_KEYS.USER),
       ]);
     } catch (e) {
@@ -78,6 +81,18 @@ class StorageService {
     return this.removeItem(STORAGE_KEYS.TOKEN);
   }
 
+  async getRefreshToken(): Promise<string | null> {
+    return this.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  }
+
+  async setRefreshToken(refreshToken: string): Promise<void> {
+    return this.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+  }
+
+  async removeRefreshToken(): Promise<void> {
+    return this.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+  }
+
   async getUser<T>(): Promise<T | null> {
     const raw = await this.getItem(STORAGE_KEYS.USER);
     if (!raw) return null;
@@ -96,19 +111,24 @@ class StorageService {
     return this.removeItem(STORAGE_KEYS.USER);
   }
 
-  async getSavedStudentCode(): Promise<{ studentCode: string; rememberMe: boolean }> {
+  async getSavedStudentCode(): Promise<{ studentCode: string; schoolCode: string; rememberMe: boolean }> {
     const studentCode = (await this.getItem(STORAGE_KEYS.SAVED_STUDENT_CODE)) || '';
+    const schoolCode = (await this.getItem(STORAGE_KEYS.SAVED_SCHOOL_CODE)) || '';
     const rememberMeRaw = await this.getItem(STORAGE_KEYS.REMEMBER_ME);
     const rememberMe = rememberMeRaw === 'true';
-    return { studentCode, rememberMe };
+    return { studentCode, schoolCode, rememberMe };
   }
 
-  async saveStudentCode(studentCode: string, rememberMe: boolean): Promise<void> {
+  async saveStudentCode(studentCode: string, rememberMe: boolean, schoolCode?: string): Promise<void> {
     await this.setItem(STORAGE_KEYS.REMEMBER_ME, String(rememberMe));
     if (rememberMe) {
       await this.setItem(STORAGE_KEYS.SAVED_STUDENT_CODE, studentCode);
+      if (schoolCode) {
+        await this.setItem(STORAGE_KEYS.SAVED_SCHOOL_CODE, schoolCode);
+      }
     } else {
       await this.removeItem(STORAGE_KEYS.SAVED_STUDENT_CODE);
+      await this.removeItem(STORAGE_KEYS.SAVED_SCHOOL_CODE);
     }
   }
 }

@@ -4,12 +4,19 @@ export interface ValidationResult {
 }
 
 /**
- * Kiểm tra tính hợp lệ của Mã số sinh viên
+ * Kiểm tra tính hợp lệ của Mã số sinh viên hoặc Email đăng nhập
  */
 export const validateStudentCode = (code: string): ValidationResult => {
   const trimmed = code.trim();
   if (!trimmed) {
-    return { isValid: false, message: 'Vui lòng nhập Mã số sinh viên.' };
+    return { isValid: false, message: 'Vui lòng nhập Mã số sinh viên hoặc Email.' };
+  }
+  if (trimmed.includes('@')) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      return { isValid: false, message: 'Địa chỉ email không hợp lệ.' };
+    }
+    return { isValid: true };
   }
   if (trimmed.length < 5) {
     return { isValid: false, message: 'Mã số sinh viên không hợp lệ (tối thiểu 5 ký tự).' };

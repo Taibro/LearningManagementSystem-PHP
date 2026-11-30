@@ -17,6 +17,10 @@ import {
   mockAchievements,
 } from '../data/mockData';
 import {
+  AuthTokenResponse,
+  AuthUserProfileResponse,
+  RefreshTokenResponse,
+  SchoolOption,
   StudentProfile,
   StudentOverview,
   ScheduleItem,
@@ -31,22 +35,156 @@ import {
   AchievementItem,
 } from '../types/student.types';
 
+const DEFAULT_SCHOOL_OPTIONS: SchoolOption[] = [
+  {
+    id: 1,
+    value: ENV.SCHOOL_CODE,
+    code: ENV.SCHOOL_CODE,
+    label: 'Trường ĐH Công Thương TP.HCM (HUIT)',
+    name: 'Trường ĐH Công Thương TP.HCM',
+  },
+];
+
+interface BackendStudentProfileDto {
+  id: number;
+  studentCode: string;
+  fullName: string;
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  citizenIdNumber?: string | null;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  avatarUrl?: string | null;
+  className?: string | null;
+  major?: string | null;
+  degreeLevel?: string | null;
+  trainingType?: string | null;
+  departmentId?: number | null;
+  departmentName?: string | null;
+  enrollmentYear?: number | string | null;
+  enrollmentStatus?: string | null;
+  schoolName?: string | null;
+}
+
+function mapBackendStudentProfile(raw: BackendStudentProfileDto): StudentProfile {
+  const enrollmentYearNum = raw.enrollmentYear ? Number(raw.enrollmentYear) : NaN;
+  const currentYear = new Date().getFullYear();
+  const yearLevel = Number.isFinite(enrollmentYearNum)
+    ? Math.max(1, currentYear - enrollmentYearNum + 1)
+    : 1;
+
+  return {
+    studentCode: raw.studentCode || '',
+    fullName: raw.fullName || '',
+    email: raw.email || '',
+    phone: raw.phone || '',
+    gender: raw.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
+    birthDate: raw.dateOfBirth || '',
+    idCard: raw.citizenIdNumber || '',
+    birthPlace: raw.address || '',
+    className: raw.className || '',
+    majorName: raw.major || '',
+    facultyName: raw.departmentName || '',
+    enrollmentYear: raw.enrollmentYear ? String(raw.enrollmentYear) : '',
+    trainingDuration: 4,
+    yearLevel,
+    avatarUrl: raw.avatarUrl ?? null,
+    schoolName: raw.schoolName ?? null,
+    role: 'STUDENT',
+  };
+}
+
 export const studentApi = {
-  login: async (studentCode: string, password: string): Promise<{ token: string; profile: StudentProfile }> => {
+  getActiveSchools: async (): Promise<SchoolOption[]> => {
+    if (ENV.USE_MOCK_DATA) {
+      return DEFAULT_SCHOOL_OPTIONS;
+    }
+    return await apiClient.get<SchoolOption[]>(API_ENDPOINTS.AUTH.SCHOOLS_ACTIVE);
+  },
+
+  login: async (
+    loginCode: string,
+    password: string,
+    schoolCode?: string
+  ): Promise<AuthTokenResponse> => {
     if (ENV.USE_MOCK_DATA) {
       await new Promise((resolve) => setTimeout(resolve, 350));
       if (password === 'wrong') {
         throw new Error('Mật khẩu không chính xác.');
       }
+      const resolvedSchool = schoolCode || ENV.SCHOOL_CODE;
+      const mockToken = `mock_jwt_token_${loginCode}_${Date.now()}`;
       return {
-        token: `mock_jwt_token_${studentCode}_${Date.now()}`,
-        profile: { ...mockStudentProfile, studentCode },
+        token: mockToken,
+        accessToken: mockToken,
+        refreshToken: `mock_refresh_${loginCode}_${Date.now()}`,
+        expiresIn: 900,
+        id: 1,
+        userId: 1,
+        usersId: null,
+        keycloakId: null,
+        userCode: loginCode,
+        studentCode: loginCode,
+        teacherCode: null,
+        fullName: mockStudentProfile.fullName,
+        email: mockStudentProfile.email,
+        phone: mockStudentProfile.phone,
+        avatarUrl: null,
+        role: 'STUDENT',
+        roles: ['STUDENT'],
+        schoolId: 1,
+        schoolCode: resolvedSchool,
+        schoolName: ENV.SCHOOL_NAME,
+        require2fa: false,
+        requireSetup: false,
       };
     }
-    return await apiClient.post<{ token: string; profile: StudentProfile }>(API_ENDPOINTS.AUTH.LOGIN, {
-      studentCode,
+
+    return await apiClient.post<AuthTokenResponse>(API_ENDPOINTS.AUTH.LOGIN, {
+      loginCode,
       password,
+      userType: 'STUDENT',
+      school: schoolCode || ENV.SCHOOL_CODE,
     });
+  },
+
+  refreshToken: async (refreshToken: string): Promise<RefreshTokenResponse> => {
+    return await apiClient.post<RefreshTokenResponse>(API_ENDPOINTS.AUTH.REFRESH_TOKEN, {
+      refreshToken,
+    });
+  },
+
+  logout: async (refreshToken?: string | null): Promise<void> => {
+    if (ENV.USE_MOCK_DATA) {
+      return;
+    }
+    await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, {
+      refreshToken: refreshToken || null,
+    });
+  },
+
+  getMe: async (): Promise<AuthUserProfileResponse> => {
+    if (ENV.USE_MOCK_DATA) {
+      return {
+        id: 1,
+        userId: 1,
+        usersId: null,
+        keycloakId: null,
+        fullName: mockStudentProfile.fullName,
+        email: mockStudentProfile.email,
+        phone: mockStudentProfile.phone,
+        avatarUrl: null,
+        role: 'STUDENT',
+        roles: ['STUDENT'],
+        schoolId: 1,
+        schoolCode: ENV.SCHOOL_CODE,
+        schoolName: ENV.SCHOOL_NAME,
+        studentCode: mockStudentProfile.studentCode,
+        teacherCode: null,
+      };
+    }
+    return await apiClient.get<AuthUserProfileResponse>(API_ENDPOINTS.AUTH.ME);
   },
 
   changePassword: async (payload: {
@@ -69,7 +207,8 @@ export const studentApi = {
 
   getProfile: async (): Promise<StudentProfile> => {
     if (ENV.USE_MOCK_DATA) return mockStudentProfile;
-    return await apiClient.get<StudentProfile>(API_ENDPOINTS.STUDENT.PROFILE);
+    const raw = await apiClient.get<BackendStudentProfileDto>(API_ENDPOINTS.STUDENT.PROFILE);
+    return mapBackendStudentProfile(raw);
   },
 
   getOverview: async (): Promise<StudentOverview> => {

@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { StudentProfile } from '../types/student.types';
+import { AuthTokenResponse, StudentProfile } from '../types/student.types';
 import { storageService } from '../services/storage';
 import { apiClient } from '../api/client';
 import { studentApi } from '../api/studentApi';
+import { ENV } from '../config/env';
 
 export interface AuthContextType {
   user: StudentProfile | null;
@@ -10,13 +11,42 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   savedStudentCode: string;
+  savedSchoolCode: string;
   rememberMe: boolean;
-  login: (studentCode: string, password: string, rememberMe?: boolean) => Promise<boolean>;
+  login: (
+    studentCode: string,
+    password: string,
+    rememberMe?: boolean,
+    schoolCode?: string
+  ) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (profile: Partial<StudentProfile>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function mapAuthToFallbackProfile(authData: AuthTokenResponse, loginCode: string): StudentProfile {
+  return {
+    studentCode: authData.studentCode || authData.userCode || loginCode,
+    fullName: authData.fullName || '',
+    email: authData.email || '',
+    phone: authData.phone || '',
+    gender: 'MALE',
+    birthDate: '',
+    idCard: '',
+    birthPlace: '',
+    className: '',
+    majorName: '',
+    facultyName: '',
+    enrollmentYear: '',
+    trainingDuration: 4,
+    yearLevel: 1,
+    avatarUrl: authData.avatarUrl ?? null,
+    schoolCode: authData.schoolCode ?? null,
+    schoolName: authData.schoolName ?? null,
+    role: authData.role,
+  };
+}
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<StudentProfile | null>(null);
@@ -24,17 +54,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [savedStudentCode, setSavedStudentCode] = useState<string>('');
+  const [savedSchoolCode, setSavedSchoolCode] = useState<string>(ENV.SCHOOL_CODE);
   const [rememberMe, setRememberMe] = useState<boolean>(false);
 
-  // Khôi phục session an toàn khi mở app
-  const logout = useCallback(async () => {
+  const clearLocalSession = useCallback(async () => {
     setToken(null);
     setUser(null);
     setIsAuthenticated(false);
-    apiClient.setToken(null);
-    await storageService.removeToken();
-    await storageService.removeUser();
+    apiClient.setTokens(null, null);
+    await Promise.all([
+      storageService.removeToken(),
+      storageService.removeRefreshToken(),
+      storageService.removeUser(),
+    ]);
   }, []);
+
+  const logout = useCallback(async () => {
+    const refreshToken = apiClient.getRefreshToken() || (await storageService.getRefreshToken());
+    try {
+      await studentApi.logout(refreshToken);
+    } catch {
+      // Best-effort server session revocation; always clear local session
+    } finally {
+      await clearLocalSession();
+    }
+  }, [clearLocalSession]);
 
   const updateProfile = useCallback((updates: Partial<StudentProfile>) => {
     setUser((prev) => {
@@ -50,30 +94,59 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const restoreSession = async () => {
       try {
-        const [savedCreds, savedToken, savedUser] = await Promise.all([
+        const [savedCreds, savedToken, savedRefreshToken, savedUser] = await Promise.all([
           storageService.getSavedStudentCode(),
           storageService.getToken(),
+          storageService.getRefreshToken(),
           storageService.getUser<StudentProfile>(),
         ]);
 
-        if (isMounted) {
-          if (savedCreds.rememberMe && savedCreds.studentCode) {
-            setSavedStudentCode(savedCreds.studentCode);
-            setRememberMe(true);
-          }
+        if (!isMounted) return;
 
-          // Chỉ khi có token hợp lệ được lưu trong AsyncStorage mới cho phép đăng nhập
-          if (savedToken && savedUser) {
+        if (savedCreds.rememberMe && savedCreds.studentCode) {
+          setSavedStudentCode(savedCreds.studentCode);
+          setRememberMe(true);
+        }
+        if (savedCreds.schoolCode) {
+          setSavedSchoolCode(savedCreds.schoolCode);
+        }
+
+        if (savedToken && savedUser) {
+          apiClient.setTokens(savedToken, savedRefreshToken);
+
+          if (!ENV.USE_MOCK_DATA) {
+            try {
+              const me = await studentApi.getMe();
+              if (!isMounted) return;
+              const syncedUser: StudentProfile = {
+                ...savedUser,
+                studentCode: me.studentCode || savedUser.studentCode,
+                fullName: me.fullName || savedUser.fullName,
+                email: me.email || savedUser.email,
+                phone: me.phone || savedUser.phone,
+                avatarUrl: me.avatarUrl ?? savedUser.avatarUrl ?? null,
+                schoolCode: me.schoolCode ?? savedUser.schoolCode ?? null,
+                schoolName: me.schoolName ?? savedUser.schoolName ?? null,
+                role: me.role,
+              };
+              const latestToken = apiClient.getToken() || savedToken;
+              setToken(latestToken);
+              setUser(syncedUser);
+              setIsAuthenticated(true);
+              await storageService.setUser(syncedUser);
+            } catch {
+              if (!isMounted) return;
+              await clearLocalSession();
+            }
+          } else {
             setToken(savedToken);
-            apiClient.setToken(savedToken);
             setUser(savedUser);
             setIsAuthenticated(true);
-          } else {
-            // Chưa đăng nhập -> Buộc hiển thị màn hình Login
-            setToken(null);
-            setUser(null);
-            setIsAuthenticated(false);
           }
+        } else {
+          setToken(null);
+          setUser(null);
+          setIsAuthenticated(false);
         }
       } catch (err) {
         console.warn('[AuthProvider] Restore session error:', err);
@@ -87,41 +160,63 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     restoreSession();
 
-    // Đăng ký interceptor bắt lỗi 401 Unauthorized
     const unsubscribe = apiClient.onUnauthorized(() => {
-      logout();
+      clearLocalSession();
     });
 
     return () => {
       isMounted = false;
       unsubscribe();
     };
-  }, [logout]);
+  }, [clearLocalSession]);
 
   const login = useCallback(
-    async (studentCode: string, password: string, remember: boolean = true): Promise<boolean> => {
+    async (
+      studentCode: string,
+      password: string,
+      remember: boolean = true,
+      schoolCode: string = ENV.SCHOOL_CODE
+    ): Promise<boolean> => {
       setIsLoading(true);
       try {
-        const authData = await studentApi.login(studentCode, password);
-        if (!authData || !authData.token) {
+        const authData = await studentApi.login(studentCode, password, schoolCode);
+        const authToken = authData?.accessToken || authData?.token;
+        if (!authToken) {
           return false;
         }
 
-        const profile = authData.profile;
-        const authToken = authData.token;
+        const refreshToken = authData.refreshToken ?? null;
+        apiClient.setTokens(authToken, refreshToken);
+
+        let profile = mapAuthToFallbackProfile(authData, studentCode);
+        if (!ENV.USE_MOCK_DATA) {
+          try {
+            const fullProfile = await studentApi.getProfile();
+            profile = {
+              ...fullProfile,
+              schoolCode: authData.schoolCode ?? fullProfile.schoolCode ?? schoolCode,
+              schoolName: authData.schoolName || fullProfile.schoolName,
+              avatarUrl: fullProfile.avatarUrl ?? authData.avatarUrl ?? null,
+              role: authData.role,
+            };
+          } catch {
+            // Keep auth fallback profile if /student/profile fails
+          }
+        }
 
         setToken(authToken);
         setUser(profile);
         setIsAuthenticated(true);
-        apiClient.setToken(authToken);
 
         await Promise.all([
           storageService.setToken(authToken),
+          refreshToken ? storageService.setRefreshToken(refreshToken) : storageService.removeRefreshToken(),
           storageService.setUser(profile),
-          storageService.saveStudentCode(studentCode, remember),
+          storageService.saveStudentCode(studentCode, remember, schoolCode),
         ]);
 
         setSavedStudentCode(remember ? studentCode : '');
+        setSavedSchoolCode(remember ? schoolCode : ENV.SCHOOL_CODE);
         setRememberMe(remember);
         return true;
       } catch (err) {
@@ -142,6 +237,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAuthenticated,
         isLoading,
         savedStudentCode,
+        savedSchoolCode,
         rememberMe,
         login,
         logout,

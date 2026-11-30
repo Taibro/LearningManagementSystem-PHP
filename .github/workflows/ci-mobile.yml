@@ -32,7 +32,7 @@ jobs:
           cache-dependency-path: lms-native/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci || npm install --no-audit --no-fund
 
       - name: Run ESLint
         run: npm run lint

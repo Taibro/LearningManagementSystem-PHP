@@ -5,6 +5,7 @@
   vars:
     dir: /opt/lms/backend
     db_password: "{{ lookup('env', 'LMS_DB_PASSWORD') }}"
+    redis_password: "{{ lookup('env', 'LMS_REDIS_PASSWORD') }}"
     app_key: "{{ lookup('env', 'LMS_APP_KEY') }}"
     kc_client_secret: "{{ lookup('env', 'LMS_KC_CLIENT_SECRET') }}"
     kc_admin_user: "{{ lookup('env', 'LMS_KC_ADMIN_USERNAME') | default('admin', true) }}"
@@ -23,11 +24,12 @@
       ansible.builtin.assert:
         that:
           - db_password | length >= 12
+          - redis_password | length >= 12
           - app_key is match('^base64:[A-Za-z0-9+/]{43}=$')
           - api_domain | default('') | length > 0
           - auth_domain | default('') | length > 0
           - frontend_origin | default('') is match('^https://[^/]+$')
-        fail_msg: "Missing or invalid LMS_DB_PASSWORD, LMS_APP_KEY (base64:...), api_domain, auth_domain, or frontend_origin"
+        fail_msg: "Missing or invalid LMS_DB_PASSWORD, LMS_REDIS_PASSWORD, LMS_APP_KEY (base64:...), api_domain, auth_domain, or frontend_origin"
 
   tasks:
     - name: Ensure dirs

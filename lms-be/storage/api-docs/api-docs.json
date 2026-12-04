@@ -16,6 +16,95 @@
         }
     ],
     "paths": {
+        "/api/{version}/classes": {
+            "post": {
+                "tags": [
+                    "Classes"
+                ],
+                "summary": "Create an academic course class with fallback auto teacher assignment and auto-scheduling",
+                "description": "Creates a new course class using public UUID identifiers exclusively, optionally assigns a lecturer automatically using Weighted Min-Load Greedy scoring, and generates conflict-free schedules.",
+                "operationId": "createAcademicClass",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateClassRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Class created and scheduled successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedClassResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires SCHOOL_ADMIN or SAAS_ADMIN role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Semester, course, teacher, or branch UUID not found in tenant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error, overloaded teachers, duplicate code, or no conflict-free slot available",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/schools/active": {
             "get": {
                 "tags": [
@@ -1213,6 +1302,255 @@
     },
     "components": {
         "schemas": {
+            "AssignedTeacherSummaryDto": {
+                "title": "Assigned Teacher Summary",
+                "description": "Public UUID summary of the primary teacher assigned to the class",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the teacher",
+                        "type": "string"
+                    },
+                    "teacherCode": {
+                        "type": "string"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    },
+                    "assignmentMode": {
+                        "description": "Assignment mode: MANUAL or AUTO",
+                        "type": "string"
+                    },
+                    "assignedPeriods": {
+                        "type": "integer"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "ClassScheduleItemDto": {
+                "title": "Class Schedule Item",
+                "description": "Generated non-conflicting schedule slot with UUID identifiers for schedule, room, and branch",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the schedule record",
+                        "type": "string"
+                    },
+                    "roomId": {
+                        "description": "Public UUID of the assigned room",
+                        "type": "string"
+                    },
+                    "roomCode": {
+                        "type": "string"
+                    },
+                    "roomName": {
+                        "type": "string"
+                    },
+                    "roomType": {
+                        "type": "string"
+                    },
+                    "branchId": {
+                        "description": "Public UUID of the campus branch",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dayOfWeek": {
+                        "type": "integer"
+                    },
+                    "startPeriod": {
+                        "type": "integer"
+                    },
+                    "endPeriod": {
+                        "type": "integer"
+                    },
+                    "startTime": {
+                        "type": "string"
+                    },
+                    "endTime": {
+                        "type": "string"
+                    },
+                    "effectiveFrom": {
+                        "type": "string"
+                    },
+                    "effectiveTo": {
+                        "type": "string"
+                    },
+                    "sessionType": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "CourseSummaryDto": {
+                "title": "Course Summary",
+                "description": "Public UUID summary of the course associated with the class",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the course",
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "credits": {
+                        "type": "integer"
+                    },
+                    "totalPeriods": {
+                        "type": "integer"
+                    },
+                    "theoryPeriods": {
+                        "type": "integer"
+                    },
+                    "practicePeriods": {
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "CreateClassRequestDto": {
+                "title": "Create Class Request",
+                "description": "Payload to create an academic course class with UUID identifiers, optional teacher override, and automatic scheduling parameters",
+                "required": [
+                    "semesterId",
+                    "courseId",
+                    "code",
+                    "maxStudents"
+                ],
+                "properties": {
+                    "semesterId": {
+                        "description": "Public UUID of the semester (semesters.semesters_id)",
+                        "type": "string"
+                    },
+                    "courseId": {
+                        "description": "Public UUID of the course (courses.courses_id)",
+                        "type": "string"
+                    },
+                    "code": {
+                        "description": "Unique class code within the school",
+                        "type": "string"
+                    },
+                    "name": {
+                        "description": "Optional display name of the class",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "maxStudents": {
+                        "description": "Maximum student capacity (1-500)",
+                        "type": "integer",
+                        "maximum": 500,
+                        "minimum": 1
+                    },
+                    "teacherId": {
+                        "description": "Optional public UUID of the assigned lecturer (teachers.teachers_id). Leave null for automatic assignment.",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "autoSchedule": {
+                        "description": "Whether to automatically generate non-conflicting schedules (defaults to true)",
+                        "type": "boolean"
+                    },
+                    "preferredBranchId": {
+                        "description": "Optional public UUID of the preferred campus branch (school_branches.school_branches_id)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sessionsPerWeek": {
+                        "description": "Number of weekly sessions per track (1-6, defaults to 1)",
+                        "type": "integer",
+                        "maximum": 6,
+                        "minimum": 1
+                    },
+                    "periodsPerSession": {
+                        "description": "Number of periods per session (1-5, defaults to 3)",
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1
+                    },
+                    "effectiveFrom": {
+                        "description": "Start date of the schedule in Y-m-d format (required when autoSchedule is true)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "notes": {
+                        "description": "Optional class notes",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "CreatedClassResponseDto": {
+                "title": "Created Class Response",
+                "description": "Created academic class payload using public UUID identifiers exclusively",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the created class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "maxStudents": {
+                        "type": "integer"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "semester": {
+                        "$ref": "#/components/schemas/SemesterSummaryDto"
+                    },
+                    "course": {
+                        "$ref": "#/components/schemas/CourseSummaryDto"
+                    },
+                    "teacher": {
+                        "$ref": "#/components/schemas/AssignedTeacherSummaryDto"
+                    },
+                    "schedules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClassScheduleItemDto"
+                        }
+                    },
+                    "availableSlots": {
+                        "type": "integer"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "SemesterSummaryDto": {
+                "title": "Semester Summary",
+                "description": "Public UUID summary of the class semester",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the semester",
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "AuthTokenResponseDto": {
                 "title": "Auth Token Response",
                 "description": "Authentication response containing JWT tokens and authenticated user profile",
@@ -1999,6 +2337,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Classes",
+            "description": "API endpoints for academic class management and auto-scheduling"
+        },
         {
             "name": "Authentication",
             "description": "API endpoints for authentication and user sessions"

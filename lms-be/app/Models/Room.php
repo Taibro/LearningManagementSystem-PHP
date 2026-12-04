@@ -9,6 +9,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class Room
@@ -72,7 +73,10 @@ class Room extends Model
 		return $this->belongsTo(School::class);
 	}
 
-	public function school_branch()
+	/**
+	 * @return BelongsTo<SchoolBranch, $this>
+	 */
+	public function school_branch(): BelongsTo
 	{
 		return $this->belongsTo(SchoolBranch::class, 'branch_id');
 	}

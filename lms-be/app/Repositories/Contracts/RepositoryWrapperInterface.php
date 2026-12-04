@@ -20,6 +20,24 @@ interface RepositoryWrapperInterface
 
     public function imageUploads(): ImageUploadRepositoryInterface;
 
+    public function semesters(): SemesterRepositoryInterface;
+
+    public function courses(): CourseRepositoryInterface;
+
+    public function schoolBranches(): SchoolBranchRepositoryInterface;
+
+    public function rooms(): RoomRepositoryInterface;
+
+    public function courseClasses(): CourseClassRepositoryInterface;
+
+    public function classTeachers(): ClassTeacherRepositoryInterface;
+
+    public function schedules(): ScheduleRepositoryInterface;
+
+    public function auditLogs(): AuditLogRepositoryInterface;
+
+    public function notifications(): NotificationRepositoryInterface;
+
     /**
      * Execute a callback within a database transaction (Unit of Work).
      *

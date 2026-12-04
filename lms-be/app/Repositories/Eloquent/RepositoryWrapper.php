@@ -2,10 +2,19 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Repositories\Contracts\AuditLogRepositoryInterface;
+use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
+use App\Repositories\Contracts\CourseClassRepositoryInterface;
+use App\Repositories\Contracts\CourseRepositoryInterface;
 use App\Repositories\Contracts\ImageUploadRepositoryInterface;
+use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
+use App\Repositories\Contracts\RoomRepositoryInterface;
+use App\Repositories\Contracts\ScheduleRepositoryInterface;
+use App\Repositories\Contracts\SchoolBranchRepositoryInterface;
 use App\Repositories\Contracts\SchoolRepositoryInterface;
+use App\Repositories\Contracts\SemesterRepositoryInterface;
 use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -29,6 +38,24 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     private ?TeacherRepositoryInterface $teacherRepository = null;
 
     private ?ImageUploadRepositoryInterface $imageUploadRepository = null;
+
+    private ?SemesterRepositoryInterface $semesterRepository = null;
+
+    private ?CourseRepositoryInterface $courseRepository = null;
+
+    private ?SchoolBranchRepositoryInterface $schoolBranchRepository = null;
+
+    private ?RoomRepositoryInterface $roomRepository = null;
+
+    private ?CourseClassRepositoryInterface $courseClassRepository = null;
+
+    private ?ClassTeacherRepositoryInterface $classTeacherRepository = null;
+
+    private ?ScheduleRepositoryInterface $scheduleRepository = null;
+
+    private ?AuditLogRepositoryInterface $auditLogRepository = null;
+
+    private ?NotificationRepositoryInterface $notificationRepository = null;
 
     public function __construct(
         private readonly Container $container,
@@ -67,6 +94,51 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     public function imageUploads(): ImageUploadRepositoryInterface
     {
         return $this->imageUploadRepository ??= $this->container->make(ImageUploadRepositoryInterface::class);
+    }
+
+    public function semesters(): SemesterRepositoryInterface
+    {
+        return $this->semesterRepository ??= $this->container->make(SemesterRepositoryInterface::class);
+    }
+
+    public function courses(): CourseRepositoryInterface
+    {
+        return $this->courseRepository ??= $this->container->make(CourseRepositoryInterface::class);
+    }
+
+    public function schoolBranches(): SchoolBranchRepositoryInterface
+    {
+        return $this->schoolBranchRepository ??= $this->container->make(SchoolBranchRepositoryInterface::class);
+    }
+
+    public function rooms(): RoomRepositoryInterface
+    {
+        return $this->roomRepository ??= $this->container->make(RoomRepositoryInterface::class);
+    }
+
+    public function courseClasses(): CourseClassRepositoryInterface
+    {
+        return $this->courseClassRepository ??= $this->container->make(CourseClassRepositoryInterface::class);
+    }
+
+    public function classTeachers(): ClassTeacherRepositoryInterface
+    {
+        return $this->classTeacherRepository ??= $this->container->make(ClassTeacherRepositoryInterface::class);
+    }
+
+    public function schedules(): ScheduleRepositoryInterface
+    {
+        return $this->scheduleRepository ??= $this->container->make(ScheduleRepositoryInterface::class);
+    }
+
+    public function auditLogs(): AuditLogRepositoryInterface
+    {
+        return $this->auditLogRepository ??= $this->container->make(AuditLogRepositoryInterface::class);
+    }
+
+    public function notifications(): NotificationRepositoryInterface
+    {
+        return $this->notificationRepository ??= $this->container->make(NotificationRepositoryInterface::class);
     }
 
     public function transaction(Closure $callback, ?string $connection = null): mixed

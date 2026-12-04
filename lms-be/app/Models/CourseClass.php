@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Class CourseClass
@@ -111,7 +112,10 @@ class CourseClass extends Model
         return $this->hasMany(TeacherEvaluation::class, 'class_id');
     }
 
-    public function teachers()
+    /**
+     * @return BelongsToMany<Teacher, $this>
+     */
+    public function teachers(): BelongsToMany
     {
         return $this->belongsToMany(Teacher::class, 'class_teacher', 'class_id', 'teacher_id')
             ->withPivot('id', 'class_teacher_id', 'school_id', 'role', 'assigned_periods', 'note', 'created_by', 'updated_by')

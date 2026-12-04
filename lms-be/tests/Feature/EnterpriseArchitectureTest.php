@@ -1,10 +1,19 @@
 <?php
 
 use App\DTOs\Common\PagedResultDto;
+use App\Repositories\Contracts\AuditLogRepositoryInterface;
+use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
+use App\Repositories\Contracts\CourseClassRepositoryInterface;
+use App\Repositories\Contracts\CourseRepositoryInterface;
 use App\Repositories\Contracts\ImageUploadRepositoryInterface;
+use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
+use App\Repositories\Contracts\RoomRepositoryInterface;
+use App\Repositories\Contracts\ScheduleRepositoryInterface;
+use App\Repositories\Contracts\SchoolBranchRepositoryInterface;
 use App\Repositories\Contracts\SchoolRepositoryInterface;
+use App\Repositories\Contracts\SemesterRepositoryInterface;
 use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -26,7 +35,16 @@ test('RepositoryWrapperInterface resolves as scoped Unit of Work and lazy-loads 
         ->and($wrapperA->userRoles())->toBeInstanceOf(UserRoleRepositoryInterface::class)
         ->and($wrapperA->students())->toBeInstanceOf(StudentRepositoryInterface::class)
         ->and($wrapperA->teachers())->toBeInstanceOf(TeacherRepositoryInterface::class)
-        ->and($wrapperA->imageUploads())->toBeInstanceOf(ImageUploadRepositoryInterface::class);
+        ->and($wrapperA->imageUploads())->toBeInstanceOf(ImageUploadRepositoryInterface::class)
+        ->and($wrapperA->semesters())->toBeInstanceOf(SemesterRepositoryInterface::class)
+        ->and($wrapperA->courses())->toBeInstanceOf(CourseRepositoryInterface::class)
+        ->and($wrapperA->schoolBranches())->toBeInstanceOf(SchoolBranchRepositoryInterface::class)
+        ->and($wrapperA->rooms())->toBeInstanceOf(RoomRepositoryInterface::class)
+        ->and($wrapperA->courseClasses())->toBeInstanceOf(CourseClassRepositoryInterface::class)
+        ->and($wrapperA->classTeachers())->toBeInstanceOf(ClassTeacherRepositoryInterface::class)
+        ->and($wrapperA->schedules())->toBeInstanceOf(ScheduleRepositoryInterface::class)
+        ->and($wrapperA->auditLogs())->toBeInstanceOf(AuditLogRepositoryInterface::class)
+        ->and($wrapperA->notifications())->toBeInstanceOf(NotificationRepositoryInterface::class);
 });
 
 test('All repositories default to null (RLS) connection and asSystemOwner scopes override safely', function () {
@@ -40,6 +58,15 @@ test('All repositories default to null (RLS) connection and asSystemOwner scopes
         $wrapper->students(),
         $wrapper->teachers(),
         $wrapper->imageUploads(),
+        $wrapper->semesters(),
+        $wrapper->courses(),
+        $wrapper->schoolBranches(),
+        $wrapper->rooms(),
+        $wrapper->courseClasses(),
+        $wrapper->classTeachers(),
+        $wrapper->schedules(),
+        $wrapper->auditLogs(),
+        $wrapper->notifications(),
     ] as $repo) {
         $prop = new ReflectionProperty($repo, 'connection');
         expect($prop->getValue($repo))->toBeNull();

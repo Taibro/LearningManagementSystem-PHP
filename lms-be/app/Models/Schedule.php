@@ -9,6 +9,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class Schedule
@@ -87,7 +88,10 @@ class Schedule extends Model
 		return $this->belongsTo(School::class);
 	}
 
-	public function class()
+	/**
+	 * @return BelongsTo<CourseClass, $this>
+	 */
+	public function class(): BelongsTo
 	{
 		return $this->belongsTo(CourseClass::class, 'class_id');
 	}

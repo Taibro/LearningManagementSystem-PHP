@@ -54,6 +54,7 @@ jobs:
         working-directory: lms-be/deploy
         env:
           LMS_DB_PASSWORD: ${{ secrets.LMS_DB_PASSWORD }}
+          LMS_REDIS_PASSWORD: ${{ secrets.LMS_REDIS_PASSWORD }}
           LMS_APP_KEY: ${{ secrets.LMS_APP_KEY }}
           LMS_KC_CLIENT_SECRET: ${{ secrets.LMS_KC_CLIENT_SECRET }}
           LMS_KC_ADMIN_USERNAME: ${{ secrets.LMS_KC_ADMIN_USERNAME }}

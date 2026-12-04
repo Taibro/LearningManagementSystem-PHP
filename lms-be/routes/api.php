@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Academic\CourseClassController;
+use App\Http\Controllers\Academic\CourseRegistrationController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Storage\FileUploadController;
@@ -54,6 +55,16 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
         ->middleware(['auth:api', 'role:SCHOOL_ADMIN'])
         ->group(function () {
             Route::post('/', [CourseClassController::class, 'store'])->name('version.classes.store');
+        });
+
+    Route::prefix('course-registrations')
+        ->middleware(['auth:api', 'role:STUDENT'])
+        ->group(function () {
+            Route::get('/', [CourseRegistrationController::class, 'index'])->name('version.course-registrations.index');
+            Route::middleware('throttle:course-registration')->group(function () {
+                Route::post('/', [CourseRegistrationController::class, 'store'])->name('version.course-registrations.store');
+                Route::delete('/{classId}', [CourseRegistrationController::class, 'destroy'])->name('version.course-registrations.destroy');
+            });
         });
 
     Route::prefix('uploads')

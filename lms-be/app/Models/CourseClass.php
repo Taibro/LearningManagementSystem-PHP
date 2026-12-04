@@ -5,7 +5,9 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Class CourseClass
@@ -72,17 +74,26 @@ class CourseClass extends Model
         return $this->belongsTo(School::class);
     }
 
-    public function semester()
+    /**
+     * @return BelongsTo<Semester, $this>
+     */
+    public function semester(): BelongsTo
     {
         return $this->belongsTo(Semester::class);
     }
 
-    public function course()
+    /**
+     * @return BelongsTo<Course, $this>
+     */
+    public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
     }
 
-    public function teacher()
+    /**
+     * @return BelongsTo<Teacher, $this>
+     */
+    public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
     }
@@ -92,12 +103,18 @@ class CourseClass extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
-    public function schedules()
+    /**
+     * @return HasMany<Schedule, $this>
+     */
+    public function schedules(): HasMany
     {
         return $this->hasMany(Schedule::class, 'class_id');
     }
 
-    public function enrollments()
+    /**
+     * @return HasMany<Enrollment, $this>
+     */
+    public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class, 'class_id');
     }

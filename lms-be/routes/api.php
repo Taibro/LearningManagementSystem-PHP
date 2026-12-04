@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Academic\CourseClassController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Storage\FileUploadController;
@@ -47,6 +48,12 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::put('/profile', [StudentProfileController::class, 'update'])->name('version.student.profile.update');
             Route::post('/profile/avatar/upload-url', [StudentProfileController::class, 'getAvatarUploadUrl'])->name('version.student.profile.avatar.upload-url');
             Route::get('/profile/avatar/download-url', [StudentProfileController::class, 'getAvatarDownloadUrl'])->name('version.student.profile.avatar.download-url');
+        });
+
+    Route::prefix('classes')
+        ->middleware(['auth:api', 'role:SCHOOL_ADMIN'])
+        ->group(function () {
+            Route::post('/', [CourseClassController::class, 'store'])->name('version.classes.store');
         });
 
     Route::prefix('uploads')

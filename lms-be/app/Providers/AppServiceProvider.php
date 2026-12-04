@@ -6,6 +6,8 @@ use App\Services\Auth\AuthCookieService;
 use App\Services\Auth\KeycloakAuthService;
 use App\Services\Auth\KeycloakJwksService;
 use App\Services\Auth\KeycloakJwtGuard;
+use App\Services\Academic\AcademicClassService;
+use App\Services\Contracts\AcademicClassServiceInterface;
 use App\Services\Contracts\AuthServiceInterface;
 use App\Services\Contracts\FileStorageServiceInterface;
 use App\Services\Database\PostgresContextService;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(AuthServiceInterface::class, KeycloakAuthService::class);
         $this->app->bind(FileStorageServiceInterface::class, R2FileStorageService::class);
+        $this->app->bind(AcademicClassServiceInterface::class, AcademicClassService::class);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\Teacher;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * @extends BaseRepository<Teacher>
@@ -44,5 +45,28 @@ class TeacherRepository extends BaseRepository implements TeacherRepositoryInter
                 'status' => 'ACTIVE',
             ]
         );
+    }
+
+    public function findByUuidInSchool(string $uuid, int $schoolId): ?Teacher
+    {
+        return $this->query()
+            ->with(['user', 'department'])
+            ->where('school_id', $schoolId)
+            ->where('teachers_id', strtolower(trim($uuid)))
+            ->first();
+    }
+
+    public function findActiveCandidatesInSchool(int $schoolId, ?int $departmentId): Collection
+    {
+        $query = $this->query()
+            ->with(['user', 'department'])
+            ->where('school_id', $schoolId)
+            ->where('status', 'ACTIVE');
+
+        if ($departmentId !== null) {
+            $query->where('department_id', $departmentId);
+        }
+
+        return $query->orderBy('id')->get();
     }
 }

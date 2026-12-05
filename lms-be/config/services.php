@@ -42,4 +42,11 @@ return [
         'timeout' => (int) env('SOLVER_TIMEOUT_SECONDS', 15),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'base_url' => rtrim((string) env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'), '/'),
+        'timeout' => (int) env('GEMINI_TIMEOUT_SECONDS', 25),
+    ],
+
 ];

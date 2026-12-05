@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useLecturerContext } from '../../context/LecturerContext';
 import NotificationDropdown from '../../../components/NotificationDropdown';
+import AiChatbotWidget from '../../../components/AiChatbotWidget';
 import { logoutPortal } from '../../../config/apiConfig';
 
 const MainLayout = () => {
@@ -77,6 +78,7 @@ const MainLayout = () => {
           <Outlet />
         </main>
       </div>
+      <AiChatbotWidget portal="lecturer" />
     </div>
   );
 };

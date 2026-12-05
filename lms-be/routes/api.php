@@ -6,8 +6,10 @@ use App\Http\Controllers\Academic\CourseRegistrationController;
 use App\Http\Controllers\Academic\WeeklyScheduleController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Internal\TimetableWebhookController;
 use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Notification\UserDeviceController;
+use App\Http\Controllers\SchoolAdmin\BatchTimetableController;
 use App\Http\Controllers\Storage\FileUploadController;
 use App\Http\Controllers\Student\StudentProfileController;
 use Illuminate\Broadcasting\BroadcastController;
@@ -120,6 +122,27 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::get('/', [NotificationController::class, 'index'])->name('version.notifications.index');
             Route::patch('/read-all', [NotificationController::class, 'markAllAsRead'])->name('version.notifications.read-all');
             Route::patch('/{notificationId}/read', [NotificationController::class, 'markAsRead'])->name('version.notifications.read');
+        });
+
+    Route::post('/internal/timetables/{jobId}/callback', [TimetableWebhookController::class, 'handleCallback'])
+        ->whereNumber('jobId')
+        ->name('version.internal.timetables.callback');
+
+    Route::prefix('school-admin')
+        ->middleware(['auth:api', 'role:SCHOOL_ADMIN'])
+        ->group(function () {
+            Route::post('/semesters/{semesterId}/batch-generate', [BatchTimetableController::class, 'generate'])
+                ->name('version.school-admin.semesters.batch-generate');
+
+            Route::prefix('timetable-jobs/{jobId}')->group(function () {
+                Route::get('/', [BatchTimetableController::class, 'show'])->name('version.school-admin.timetable-jobs.show');
+                Route::get('/drafts', [BatchTimetableController::class, 'drafts'])->name('version.school-admin.timetable-jobs.drafts');
+                Route::put('/drafts/{itemId}', [BatchTimetableController::class, 'updateDraftItem'])
+                    ->whereNumber('itemId')
+                    ->name('version.school-admin.timetable-jobs.drafts.update');
+                Route::post('/publish', [BatchTimetableController::class, 'publish'])->name('version.school-admin.timetable-jobs.publish');
+                Route::delete('/', [BatchTimetableController::class, 'discard'])->name('version.school-admin.timetable-jobs.discard');
+            });
         });
 
     Route::get('/user', function (Request $request) {

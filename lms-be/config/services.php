@@ -36,7 +36,7 @@ return [
     ],
 
     'solver' => [
-        'url' => env('SOLVER_BASE_URL', 'https://taibro--lms-solver.modal.run'),
+        'url' => env('SOLVER_BASE_URL', env('SOLVER_URL', 'https://taibro--lms-solver.modal.run')),
         'api_key' => env('SOLVER_API_KEY'),
         'webhook_secret' => env('SOLVER_WEBHOOK_SECRET'),
         'timeout' => (int) env('SOLVER_TIMEOUT_SECONDS', 15),

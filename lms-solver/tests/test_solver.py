@@ -162,3 +162,30 @@ def test_sign_payload_hmac_sha256() -> None:
 
     expected = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
     assert sign_payload(payload, secret) == expected
+
+
+def test_prefers_lower_slot_penalty() -> None:
+    req = _base_request(
+        classes=[
+            ClassItem(
+                id="class-1",
+                student_count=40,
+                required_room_type="LECTURE",
+                eligible_teacher_ids=["teacher-1"],
+            )
+        ],
+        rooms=[RoomItem(id="room-1", capacity=40, room_type="LECTURE")],
+        teachers=[TeacherItem(id="teacher-1", max_classes=5)],
+        slots=[
+            SlotItem(day_of_week=7, start_period=10, end_period=12, penalty=60),
+            SlotItem(day_of_week=2, start_period=1, end_period=3, penalty=0),
+        ],
+    )
+
+    result = run_cpsat_solver(req)
+
+    assert result["status"] == "OPTIMAL"
+    assert result["objective_cost"] == 0
+    assert result["assignments"][0]["day_of_week"] == 2
+    assert result["assignments"][0]["start_period"] == 1
+

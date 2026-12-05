@@ -2,4 +2,4 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-// Add scheduled background tasks here
+Schedule::command('lms:recover-stale-timetable-jobs')->everyFiveMinutes();

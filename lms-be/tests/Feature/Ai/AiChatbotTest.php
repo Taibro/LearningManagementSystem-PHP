@@ -382,6 +382,8 @@ test('ai chatbot executes strictly scoped function calling tools and returns Vie
     expect($payloadJson)->toContain('Lập trình Web')
         ->and($payloadJson)->toContain('A204')
         ->and($payloadJson)->toContain('Lịch thi cuối kỳ')
+        ->and($secondReq->body())->not->toContain('"args":[]')
+        ->and($secondReq->body())->toContain('"args":{}')
         ->and($payloadJson)->not->toContain('Môn Trường Khác')
         ->and($payloadJson)->not->toContain('Mật khẩu nội bộ trường khác');
 

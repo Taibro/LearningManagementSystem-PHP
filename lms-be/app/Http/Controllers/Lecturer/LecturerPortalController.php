@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Http\Controllers\Lecturer;
+
+use App\Http\Controllers\Controller;
+use App\Models\CourseClass;
+use App\Models\Enrollment;
+use App\Models\ImageUpload;
+use App\Models\Semester;
+use App\Models\Teacher;
+use App\Models\TeacherDeclaration;
+use App\Models\TeacherSalarySheet;
+use App\Models\User;
+use App\Services\Contracts\FileStorageServiceInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+final class LecturerPortalController extends Controller
+{
+    public function profile(Request $request): JsonResponse
+    {
+        [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
+        $teacher->loadMissing(['user', 'department']);
+
+        return response()->json([
+            'id' => $teacher->teachers_id,
+            'teacherCode' => $teacher->teacher_code,
+            'fullName' => $actor->full_name,
+            'email' => $actor->email,
+            'phone' => $actor->phone,
+            'specialization' => $teacher->specialization,
+            'qualification' => $teacher->qualification,
+            'hireDate' => $teacher->hire_date?->toDateString(),
+            'status' => $teacher->status,
+            'department' => $teacher->department !== null ? [
+                'id' => $teacher->department->departments_id,
+                'code' => $teacher->department->code,
+                'name' => $teacher->department->name,
+            ] : null,
+            'schoolId' => $schoolId,
+        ]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        [, $actor, $teacher] = $this->resolveLecturer($request);
+
+        $validated = $request->validate([
+            'fullName' => ['sometimes', 'required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'specialization' => ['nullable', 'string', 'max:255'],
+            'qualification' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if (array_key_exists('fullName', $validated) || array_key_exists('phone', $validated)) {
+            $actor->update([
+                'full_name' => $validated['fullName'] ?? $actor->full_name,
+                'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $actor->phone,
+            ]);
+        }
+
+        if (array_key_exists('specialization', $validated) || array_key_exists('qualification', $validated)) {
+            $teacher->update([
+                'specialization' => array_key_exists('specialization', $validated) ? $validated['specialization'] : $teacher->specialization,
+                'qualification' => array_key_exists('qualification', $validated) ? $validated['qualification'] : $teacher->qualification,
+                'updated_by' => $actor->id,
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Cập nhật hồ sơ giảng viên thành công.',
+            'fullName' => $actor->full_name,
+            'phone' => $actor->phone,
+            'specialization' => $teacher->specialization,
+            'qualification' => $teacher->qualification,
+        ]);
+    }
+
+    public function dashboardStats(Request $request): JsonResponse
+    {
+        [$schoolId, , $teacher] = $this->resolveLecturer($request);
+
+        $classes = CourseClass::query()
+            ->where('school_id', $schoolId)
+            ->where('teacher_id', $teacher->id)
+            ->get(['id', 'status']);
+
+        $activeClassIds = $classes->where('status', '!=', 'CANCELLED')->pluck('id')->all();
+
+        $totalStudents = $activeClassIds !== []
+            ? Enrollment::query()
+                ->where('school_id', $schoolId)
+                ->whereIn('class_id', $activeClassIds)
+                ->where('status', 'ENROLLED')
+                ->count()
+            : 0;
+
+        $pendingDeclarations = TeacherDeclaration::query()
+            ->where('school_id', $schoolId)
+            ->where('teacher_id', $teacher->id)
+            ->where('status', 'PENDING')
+            ->count();
+
+        return response()->json([
+            'totalClasses' => $classes->count(),
+            'activeClasses' => count($activeClassIds),
+            'totalEnrolledStudents' => $totalStudents,
+            'pendingDeclarations' => $pendingDeclarations,
+        ]);
+    }
+
+    public function declarations(Request $request, FileStorageServiceInterface $fileStorage): JsonResponse
+    {
+        [$schoolId, , $teacher] = $this->resolveLecturer($request);
+        $semestersById = Semester::query()->where('school_id', $schoolId)->get()->keyBy('id');
+
+        $items = TeacherDeclaration::query()
+            ->with(['evidenceUpload'])
+            ->where('school_id', $schoolId)
+            ->where('teacher_id', $teacher->id)
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (TeacherDeclaration $d): array => [
+                'id' => $d->teacher_declarations_id,
+                'semesterCode' => $semestersById->get($d->semester_id)?->code,
+                'declarationType' => $d->declaration_type,
+                'title' => $d->title,
+                'description' => $d->description,
+                'claimedHours' => $d->claimed_hours,
+                'approvedHours' => $d->approved_hours,
+                'status' => $d->status,
+                'evidenceUrl' => $d->evidenceUpload !== null
+                    ? $fileStorage->tryGenerateSingleDownloadUrl($d->evidenceUpload)
+                    : null,
+                'createdAt' => $d->created_at->toIso8601String(),
+            ])
+            ->all();
+
+        return response()->json(['items' => $items]);
+    }
+
+    public function storeDeclaration(Request $request): JsonResponse
+    {
+        [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
+
+        $validated = $request->validate([
+            'semesterId' => ['required', 'string'],
+            'declarationType' => ['required', 'string', 'max:50'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'claimedHours' => ['required', 'numeric', 'min:0.5', 'max:500'],
+            'evidenceUploadId' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $semParam = (string) $validated['semesterId'];
+        $semester = Semester::query()
+            ->where('school_id', $schoolId)
+            ->where(fn ($q) => ctype_digit($semParam) ? $q->where('id', (int) $semParam) : $q->where('semesters_id', $semParam))
+            ->first();
+
+        abort_if($semester === null, 404, 'Không tìm thấy học kỳ.');
+
+        $evidenceId = null;
+        if (! empty($validated['evidenceUploadId'])) {
+            $upload = ImageUpload::query()
+                ->where('school_id', $schoolId)
+                ->where('id', (int) $validated['evidenceUploadId'])
+                ->where('status', ImageUpload::STATUS_UPLOADED)
+                ->first();
+            abort_if($upload === null, 422, 'Tệp minh chứng chưa được xác nhận upload lên R2.');
+            $evidenceId = $upload->id;
+        }
+
+        $decl = TeacherDeclaration::query()->create([
+            'teacher_declarations_id' => (string) Str::uuid(),
+            'school_id' => $schoolId,
+            'teacher_id' => $teacher->id,
+            'semester_id' => $semester->id,
+            'declaration_type' => strtoupper((string) $validated['declarationType']),
+            'title' => (string) $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'claimed_hours' => (float) $validated['claimedHours'],
+            'evidence_upload_id' => $evidenceId,
+            'status' => 'PENDING',
+        ]);
+
+        return response()->json([
+            'id' => $decl->teacher_declarations_id,
+            'status' => $decl->status,
+            'claimedHours' => $decl->claimed_hours,
+        ], 201);
+    }
+
+    public function salaries(Request $request): JsonResponse
+    {
+        [$schoolId, , $teacher] = $this->resolveLecturer($request);
+        $semestersById = Semester::query()->where('school_id', $schoolId)->get()->keyBy('id');
+
+        $query = TeacherSalarySheet::query()
+            ->where('school_id', $schoolId)
+            ->where('teacher_id', $teacher->id)
+            ->orderByDesc('year')
+            ->orderByDesc('month');
+
+        if ($request->filled('year')) {
+            $query->where('year', (int) $request->query('year'));
+        }
+        if ($request->filled('month')) {
+            $query->where('month', (int) $request->query('month'));
+        }
+
+        $items = $query->get()->map(fn (TeacherSalarySheet $s): array => [
+            'id' => $s->teacher_salary_sheet_id,
+            'year' => $s->year,
+            'month' => $s->month,
+            'semesterCode' => $semestersById->get($s->semester_id)?->code,
+            'totalPeriodsTaught' => $s->total_periods_taught,
+            'teachingPay' => $s->teaching_pay,
+            'researchBonus' => $s->research_bonus,
+            'otherAllowance' => $s->other_allowance,
+            'deductions' => $s->deductions,
+            'totalNetSalary' => $s->total_net_salary,
+            'status' => $s->status,
+            'paidAt' => $s->paid_at?->toIso8601String(),
+        ])->all();
+
+        return response()->json(['items' => $items]);
+    }
+
+    /**
+     * @return array{0: int, 1: User, 2: Teacher}
+     */
+    private function resolveLecturer(Request $request): array
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        $schoolId = (int) ($actor->getAttribute('jwt_school_id') ?? $actor->school_id);
+        $teacher = Teacher::query()->where('school_id', $schoolId)->where('user_id', $actor->id)->first();
+        abort_if($teacher === null, 404, 'Không tìm thấy hồ sơ giảng viên.');
+
+        return [$schoolId, $actor, $teacher];
+    }
+}

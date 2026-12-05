@@ -5,6 +5,7 @@ use App\Http\Controllers\Academic\CourseClassController;
 use App\Http\Controllers\Academic\CourseRegistrationController;
 use App\Http\Controllers\Academic\WeeklyScheduleController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Chat\ClassChatController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Internal\TimetableWebhookController;
 use App\Http\Controllers\Notification\NotificationController;
@@ -143,6 +144,29 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
                 Route::post('/publish', [BatchTimetableController::class, 'publish'])->name('version.school-admin.timetable-jobs.publish');
                 Route::delete('/', [BatchTimetableController::class, 'discard'])->name('version.school-admin.timetable-jobs.discard');
             });
+        });
+
+    Route::prefix('chat')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get('/conversations', [ClassChatController::class, 'conversations'])->name('version.chat.conversations.index');
+            Route::get('/conversations/{conversationId}/messages', [ClassChatController::class, 'messages'])->name('version.chat.messages.index');
+            Route::post('/conversations/{conversationId}/messages', [ClassChatController::class, 'sendMessage'])->name('version.chat.messages.store');
+            Route::put('/conversations/{conversationId}/read', [ClassChatController::class, 'markAsRead'])->name('version.chat.read');
+            Route::patch('/conversations/{conversationId}/mute', [ClassChatController::class, 'toggleMute'])->name('version.chat.mute');
+
+            Route::post('/conversations/{conversationId}/attachments/presign', [ClassChatController::class, 'presignAttachment'])
+                ->name('version.chat.attachments.presign');
+            Route::post('/conversations/{conversationId}/attachments/{uploadId}/confirm', [ClassChatController::class, 'confirmAttachment'])
+                ->whereNumber('uploadId')
+                ->name('version.chat.attachments.confirm');
+            Route::get('/conversations/{conversationId}/attachments/{uploadId}/download-url', [ClassChatController::class, 'downloadAttachment'])
+                ->whereNumber('uploadId')
+                ->name('version.chat.attachments.download-url');
+
+            Route::delete('/messages/{messageId}', [ClassChatController::class, 'deleteMessage'])
+                ->whereNumber('messageId')
+                ->name('version.chat.messages.destroy');
         });
 
     Route::get('/user', function (Request $request) {

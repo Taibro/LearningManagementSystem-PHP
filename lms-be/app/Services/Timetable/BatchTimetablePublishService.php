@@ -6,6 +6,7 @@ use App\Jobs\SendNotificationJob;
 use App\Models\Teacher;
 use App\Models\TimetableDraftItem;
 use App\Models\TimetableJob;
+use App\Services\Chat\ClassChatSyncService;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,9 @@ final class BatchTimetablePublishService
                 ]);
 
                 $createdClassSlots[] = [
+                    'classId' => $classId,
+                    'className' => $item->class_name,
+                    'teacherId' => (int) $item->teacher_id,
                     'classUuid' => $classUuid,
                     'maxStudents' => (int) $item->max_students,
                 ];
@@ -130,11 +134,28 @@ final class BatchTimetablePublishService
             ]);
         });
 
+        $teacherUserIdsByTeacherId = $teacherClassCounts !== []
+            ? Teacher::query()
+                ->where('school_id', $schoolId)
+                ->whereIn('id', array_keys($teacherClassCounts))
+                ->pluck('user_id', 'id')
+                ->map(fn ($uid): int => (int) $uid)
+                ->all()
+            : [];
+
+        $chatSync = app(ClassChatSyncService::class);
         foreach ($createdClassSlots as $slotEntry) {
             $this->slotStore->initializeClass(
                 classUuid: $slotEntry['classUuid'],
                 availableSlots: $slotEntry['maxStudents'],
                 enrolledStudentUuids: [],
+            );
+
+            $chatSync->ensureClassGroupConversation(
+                schoolId: $schoolId,
+                classId: $slotEntry['classId'],
+                className: $slotEntry['className'],
+                teacherUserId: $teacherUserIdsByTeacherId[$slotEntry['teacherId']] ?? null,
             );
         }
 

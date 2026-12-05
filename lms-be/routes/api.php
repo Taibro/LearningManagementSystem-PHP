@@ -15,12 +15,15 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Chat\ClassChatController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Internal\TimetableWebhookController;
+use App\Http\Controllers\Lecturer\LecturerAiChatbotController;
 use App\Http\Controllers\Lecturer\LecturerPortalController;
 use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Notification\UserDeviceController;
 use App\Http\Controllers\SchoolAdmin\BatchTimetableController;
+use App\Http\Controllers\SchoolAdmin\SchoolAdminAiChatbotController;
 use App\Http\Controllers\SchoolAdmin\SchoolAdminPortalController;
 use App\Http\Controllers\Storage\FileUploadController;
+use App\Http\Controllers\Student\AiChatbotController;
 use App\Http\Controllers\Student\StudentProfileController;
 use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Http\Request;
@@ -76,6 +79,12 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::put('/profile', [StudentProfileController::class, 'update'])->name('version.student.profile.update');
             Route::post('/profile/avatar/upload-url', [StudentProfileController::class, 'getAvatarUploadUrl'])->name('version.student.profile.avatar.upload-url');
             Route::get('/profile/avatar/download-url', [StudentProfileController::class, 'getAvatarDownloadUrl'])->name('version.student.profile.avatar.download-url');
+
+            Route::prefix('ai-chat')->group(function () {
+                Route::get('/history', [AiChatbotController::class, 'history'])->name('version.student.ai-chat.history');
+                Route::post('/', [AiChatbotController::class, 'ask'])->middleware('throttle:ai-chat')->name('version.student.ai-chat.ask');
+                Route::delete('/history', [AiChatbotController::class, 'clearHistory'])->name('version.student.ai-chat.clear');
+            });
         });
 
     Route::prefix('academic')
@@ -170,6 +179,12 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::post('/declarations', [LecturerPortalController::class, 'storeDeclaration'])->name('version.lecturer.declarations.store');
             Route::get('/salaries', [LecturerPortalController::class, 'salaries'])->name('version.lecturer.salaries.index');
             Route::get('/evaluations/dashboard', [EvaluationController::class, 'lecturerDashboard'])->name('version.lecturer.evaluations.dashboard');
+
+            Route::prefix('ai-chat')->group(function () {
+                Route::get('/history', [LecturerAiChatbotController::class, 'history'])->name('version.lecturer.ai-chat.history');
+                Route::post('/', [LecturerAiChatbotController::class, 'ask'])->middleware('throttle:ai-chat')->name('version.lecturer.ai-chat.ask');
+                Route::delete('/history', [LecturerAiChatbotController::class, 'clearHistory'])->name('version.lecturer.ai-chat.clear');
+            });
         });
 
     Route::prefix('uploads')
@@ -257,6 +272,12 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
                     ->name('version.school-admin.timetable-jobs.drafts.update');
                 Route::post('/publish', [BatchTimetableController::class, 'publish'])->name('version.school-admin.timetable-jobs.publish');
                 Route::delete('/', [BatchTimetableController::class, 'discard'])->name('version.school-admin.timetable-jobs.discard');
+            });
+
+            Route::prefix('ai-chat')->group(function () {
+                Route::get('/history', [SchoolAdminAiChatbotController::class, 'history'])->name('version.school-admin.ai-chat.history');
+                Route::post('/', [SchoolAdminAiChatbotController::class, 'ask'])->middleware('throttle:ai-chat')->name('version.school-admin.ai-chat.ask');
+                Route::delete('/history', [SchoolAdminAiChatbotController::class, 'clearHistory'])->name('version.school-admin.ai-chat.clear');
             });
         });
 

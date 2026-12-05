@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Topbar from './Topbar';
 import Sidebar from './Sidebar';
+import AiChatbotWidget from '../../../components/AiChatbotWidget';
 
 export default function MainLayout() {
   return (
@@ -14,6 +15,7 @@ export default function MainLayout() {
           <Outlet />
         </main>
       </div>
+      <AiChatbotWidget portal="student" />
     </div>
   );
 }

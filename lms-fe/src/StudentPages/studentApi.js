@@ -26,7 +26,7 @@ export const updateProfile = (payload) =>
   axios.put(`${BASE_URL}/profile`, payload, getHeaders()).then((res) => res.data);
 
 export const getOverview = () =>
-  axios.get(`${API_BASE_URL}/academic/overview`, getHeaders()).then((res) => res.data);
+  axios.get(`${BASE_URL}/overview`, getHeaders()).then((res) => res.data);
 
 // ── WEEKLY SCHEDULE ──────────────────────────────────────────────────────────
 export const getWeeklySchedule = (date) => {

@@ -122,6 +122,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('attendance-checkin', function (Request $request) {
             return Limit::perMinute(20)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
+
+        RateLimiter::for('ai-chat', function (Request $request) {
+            return Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        });
     }
 
     /**

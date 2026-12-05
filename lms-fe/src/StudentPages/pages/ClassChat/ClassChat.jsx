@@ -1,0 +1,6 @@
+import React from 'react';
+import ClassChatWorkspace from '../../../components/ClassChatWorkspace';
+
+export default function ClassChat() {
+  return <ClassChatWorkspace portal="student" title="Nhóm chat lớp học phần" />;
+}

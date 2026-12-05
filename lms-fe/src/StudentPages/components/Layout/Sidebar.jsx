@@ -52,6 +52,9 @@ export default function Sidebar() {
           <NavLink to="/attendance" className={navClass}>Thông tin điểm danh</NavLink>
           <NavLink to="/conduct-score" className={navClass}>Kết quả rèn luyện</NavLink>
           <NavLink to="/scholarships" className={navClass}>Mức học bổng được xét</NavLink>
+          <NavLink to="/materials" className={navClass}>Học liệu lớp học</NavLink>
+          <NavLink to="/chat" className={navClass}>Nhóm chat lớp học</NavLink>
+          <NavLink to="/surveys" className={navClass}>Khảo sát giảng viên</NavLink>
         </div>
       </div>
 

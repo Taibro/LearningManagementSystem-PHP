@@ -7,11 +7,17 @@ import { StudentProfile } from '../../types/student.types';
 
 interface Props {
   profile: StudentProfile;
+  unreadCount?: number;
   onNotificationPress: () => void;
   onProfilePress: () => void;
 }
 
-export const HomeHeader: React.FC<Props> = ({ profile, onNotificationPress, onProfilePress }) => {
+export const HomeHeader: React.FC<Props> = ({
+  profile,
+  unreadCount = 0,
+  onNotificationPress,
+  onProfilePress,
+}) => {
   const insets = useSafeAreaInsets();
   const getInitials = (name: string) => {
     const parts = name.trim().split(' ');
@@ -32,9 +38,11 @@ export const HomeHeader: React.FC<Props> = ({ profile, onNotificationPress, onPr
       <View style={styles.right}>
         <TouchableOpacity style={styles.iconBtn} onPress={onNotificationPress} activeOpacity={0.7}>
           <Ionicons name="notifications-outline" size={22} color={Colors.text} />
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>3</Text>
-          </View>
+          {unreadCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.avatarBtn} onPress={onProfilePress} activeOpacity={0.7}>

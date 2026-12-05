@@ -20,21 +20,24 @@ export const HomeScreen: React.FC<Props> = ({ onNavigate }) => {
   const [overview, setOverview] = useState<StudentOverview | null>(null);
   const [nextClass, setNextClass] = useState<ScheduleItem | null>(null);
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
 
   const loadData = async () => {
     try {
-      const [prof, over, nxt, nws] = await Promise.all([
+      const [prof, over, nxt, nws, notifRes] = await Promise.all([
         studentApi.getProfile(),
         studentApi.getOverview(),
         studentApi.getNextClass(),
         studentApi.getNews(),
+        studentApi.getNotifications().catch(() => ({ unreadCount: 0, items: [] })),
       ]);
       setProfile(prof);
       setOverview(over);
       setNextClass(nxt);
       setNews(nws);
+      setUnreadCount(notifRes?.unreadCount ?? 0);
     } catch (e) {
       console.warn('Error loading home data', e);
     }
@@ -80,7 +83,8 @@ export const HomeScreen: React.FC<Props> = ({ onNavigate }) => {
         {/* Header */}
         <HomeHeader
           profile={profile}
-          onNotificationPress={() => onNavigate('news')}
+          unreadCount={unreadCount}
+          onNotificationPress={() => onNavigate('notifications')}
           onProfilePress={() => onNavigate('profile')}
         />
 

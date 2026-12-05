@@ -9,7 +9,14 @@ export const API_ENDPOINTS = {
     LOGOUT: '/auth/logout',
     REFRESH_TOKEN: '/auth/refresh',
     ME: '/auth/me',
-    CHANGE_PASSWORD: '/student/change-password',
+    CHANGE_PASSWORD: '/auth/change-password',
+  },
+  CATALOG: {
+    SEMESTERS: '/semesters',
+    COURSES: '/courses',
+    BRANCHES: '/branches',
+    ROOMS: '/rooms',
+    CLASSES: '/classes',
   },
   STUDENT: {
     PROFILE: '/student/profile',
@@ -17,17 +24,33 @@ export const API_ENDPOINTS = {
     INFO: '/student/info',
   },
   SCHEDULE: {
-    WEEKLY: '/student/weekly-schedule',
-    PROGRESS: '/student/progress-schedule',
-    NEXT_CLASS: '/student/next-class',
-    ATTENDANCE: '/student/attendance',
-    ATTENDANCE_STATS: '/student/attendance-stats',
+    WEEKLY: '/schedules/weekly',
+    PROGRESS: '/schedules/progress',
+    NEXT_CLASS: '/schedules/next-class',
+    ATTENDANCE_STATS: '/attendance/summary',
+    CHECK_IN: '/attendance/check-in',
   },
   ACADEMIC: {
-    GRADES: '/student/grades',
-    CURRICULUM: '/student/curriculum',
-    ACHIEVEMENTS: '/student/achievements',
-    COURSE_REG: '/student/course-reg',
+    GRADES: '/academic/grades',
+    CONDUCT: '/academic/conduct',
+    SCHOLARSHIPS: '/academic/scholarships',
+    CURRICULUM: '/academic/curriculum',
+    ACHIEVEMENTS: '/academic/achievements',
+  },
+  COURSE_REG: {
+    LIST: '/course-registrations',
+    ENROLLED: '/course-registrations/enrolled',
+    DROP: (classId: string) => `/course-registrations/${encodeURIComponent(classId)}`,
+    WAITLIST_JOIN: '/course-registrations/waitlist',
+    WAITLIST_LEAVE: (classId: string) =>
+      `/course-registrations/waitlist/${encodeURIComponent(classId)}`,
+  },
+  MATERIALS: {
+    BY_CLASS: (classId: string) => `/classes/${encodeURIComponent(classId)}/materials`,
+  },
+  EVALUATIONS: {
+    LIST: '/evaluations',
+    SUBMIT: '/evaluations',
   },
   FINANCE: {
     RECEIPTS: '/student/receipts',
@@ -36,10 +59,22 @@ export const API_ENDPOINTS = {
     PAYMENT_INIT: '/student/payment/init',
   },
   UTILITIES: {
-    NOTIFICATIONS: '/student/notifications',
+    NOTIFICATIONS: '/notifications',
     NEWS: '/student/news',
-    SURVEYS: '/student/surveys',
+    SURVEYS: '/evaluations',
     CHATBOT: '/student/chatbot',
+  },
+  CHAT: {
+    CONVERSATIONS: '/chat/conversations',
+    MESSAGES: (conversationId: number | string) =>
+      `/chat/conversations/${encodeURIComponent(String(conversationId))}/messages`,
+    READ: (conversationId: number | string) =>
+      `/chat/conversations/${encodeURIComponent(String(conversationId))}/read`,
+    MUTE: (conversationId: number | string) =>
+      `/chat/conversations/${encodeURIComponent(String(conversationId))}/mute`,
+    ATTACHMENT_DOWNLOAD: (conversationId: number | string, uploadId: number) =>
+      `/chat/conversations/${encodeURIComponent(String(conversationId))}/attachments/${uploadId}/download-url`,
+    DELETE_MESSAGE: (messageId: number) => `/chat/messages/${messageId}`,
   },
   DEVICES: {
     REGISTER: '/devices/register',
@@ -51,4 +86,3 @@ export const API_ENDPOINTS = {
     MARK_ALL_READ: '/notifications/read-all',
   },
 } as const;
-

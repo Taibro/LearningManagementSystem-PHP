@@ -23,6 +23,9 @@ import MakeupTeaching from './pages/Proposals/MakeupTeaching';
 import SubstituteTeaching from './pages/Proposals/SubstituteTeaching';
 
 import Settings from './pages/Settings/settings';
+import Statistics from './pages/Statistics/Statistics';
+import Survey from './pages/Survey/Survey';
+import ClassChat from './pages/ClassChat/ClassChat';
 import LecturerLogin from './pages/Login/LecturerLogin';
 import PortalProtectedRoute from '../components/PortalProtectedRoute';
 
@@ -57,6 +60,9 @@ function AppLecturer({ schoolName }) {
           <Route path="results" element={<Results />} />
           <Route path="progress-schedule" element={<ProgressSchedule />} />
           <Route path="weekly-schedule" element={<WeeklySchedule />} />
+          <Route path="chat" element={<ClassChat />} />
+          <Route path="statistics" element={<Statistics />} />
+          <Route path="survey" element={<Survey />} />
 
           <Route path="stop-teaching" element={<StopTeaching />} />
           <Route path="makeup-teaching" element={<MakeupTeaching />} />

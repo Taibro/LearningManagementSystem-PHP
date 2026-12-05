@@ -173,6 +173,10 @@ export interface NewsItem {
 
 export interface SurveyItem {
   id: string;
+  classId?: string;
+  classCode?: string;
+  courseName?: string;
+  teacherName?: string | null;
   title: string;
   deadline: string;
   isCompleted: boolean;
@@ -210,3 +214,150 @@ export interface ChatMessage {
   sender: 'user' | 'bot';
   timestamp: string;
 }
+
+export interface SemesterOption {
+  id: string;
+  numericId: number;
+  code: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  referenceType?: string | null;
+  referenceId?: number | null;
+  isRead: boolean;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsResponse {
+  unreadCount: number;
+  items: NotificationItem[];
+}
+
+export interface CourseScheduleSlot {
+  id: string;
+  dayOfWeek: number;
+  startPeriod: number;
+  endPeriod: number;
+  roomCode: string;
+  roomName?: string;
+}
+
+export interface AvailableClassItem {
+  id: string;
+  code: string;
+  name?: string | null;
+  status: string;
+  maxStudents: number;
+  enrolledCount: number;
+  availableSlots: number;
+  isEnrolled: boolean;
+  canEnroll: boolean;
+  ineligibleReason?: string | null;
+  course: {
+    id: string;
+    code: string;
+    name: string;
+    credits: number;
+  };
+  teacher: {
+    id: string;
+    teacherCode: string;
+    fullName?: string | null;
+  };
+  schedules: CourseScheduleSlot[];
+}
+
+export interface AvailableCourseRegistrationsPayload {
+  semester: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  enrollmentType: string;
+  currentCredits: number;
+  maxCredits: number;
+  classes: AvailableClassItem[];
+}
+
+export interface EnrolledClassItem {
+  enrollmentId: string;
+  enrollmentType: string;
+  enrolledAt: string;
+  classId: string;
+  classCode: string;
+  className?: string | null;
+  course: {
+    id: string;
+    code: string;
+    name: string;
+    credits: number;
+  };
+  teacherName?: string | null;
+  schedules: CourseScheduleSlot[];
+}
+
+export interface ClassMaterialItem {
+  id: string;
+  numericId: number;
+  title: string;
+  description?: string | null;
+  fileType?: string | null;
+  fileSize: number;
+  downloadUrl?: string | null;
+  createdAt: string;
+}
+
+export interface AttendanceCheckInResult {
+  status?: string;
+  message?: string;
+  classCode?: string;
+  attendanceDate?: string;
+}
+
+export interface ClassChatConversation {
+  id: number;
+  conversationUuid: string;
+  classId: number | null;
+  type: string;
+  name: string;
+  lastMessageId: number | null;
+  lastMessagePreview: string | null;
+  lastMessageAt: string | null;
+  myRole: string;
+  isMuted: boolean;
+  unreadCount: number;
+}
+
+export interface ClassChatAttachment {
+  uploadId: number;
+  uploadUuid: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  downloadUrl: string | null;
+}
+
+export interface ClassChatMessage {
+  id: number;
+  conversationId: number;
+  senderId: number;
+  senderName: string;
+  clientMessageId: string;
+  replyToMessageId: number | null;
+  messageType: string;
+  content: string | null;
+  attachments: ClassChatAttachment[];
+  editedAt?: string | null;
+  deletedAt?: string | null;
+  createdAt: string;
+}
+

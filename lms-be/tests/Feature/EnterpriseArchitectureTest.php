@@ -11,6 +11,7 @@ use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
+use App\Repositories\Contracts\ScheduleExceptionRepositoryInterface;
 use App\Repositories\Contracts\ScheduleRepositoryInterface;
 use App\Repositories\Contracts\SchoolBranchRepositoryInterface;
 use App\Repositories\Contracts\SchoolRepositoryInterface;
@@ -48,7 +49,8 @@ test('RepositoryWrapperInterface resolves as scoped Unit of Work and lazy-loads 
         ->and($wrapperA->auditLogs())->toBeInstanceOf(AuditLogRepositoryInterface::class)
         ->and($wrapperA->notifications())->toBeInstanceOf(NotificationRepositoryInterface::class)
         ->and($wrapperA->enrollments())->toBeInstanceOf(EnrollmentRepositoryInterface::class)
-        ->and($wrapperA->tuitionInvoices())->toBeInstanceOf(TuitionInvoiceRepositoryInterface::class);
+        ->and($wrapperA->tuitionInvoices())->toBeInstanceOf(TuitionInvoiceRepositoryInterface::class)
+        ->and($wrapperA->scheduleExceptions())->toBeInstanceOf(ScheduleExceptionRepositoryInterface::class);
 });
 
 test('All repositories default to null (RLS) connection and asSystemOwner scopes override safely', function () {
@@ -73,6 +75,7 @@ test('All repositories default to null (RLS) connection and asSystemOwner scopes
         $wrapper->notifications(),
         $wrapper->enrollments(),
         $wrapper->tuitionInvoices(),
+        $wrapper->scheduleExceptions(),
     ] as $repo) {
         $prop = new ReflectionProperty($repo, 'connection');
         expect($prop->getValue($repo))->toBeNull();

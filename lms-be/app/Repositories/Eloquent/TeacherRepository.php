@@ -56,6 +56,15 @@ class TeacherRepository extends BaseRepository implements TeacherRepositoryInter
             ->first();
     }
 
+    public function findByUserIdInSchool(int $userId, int $schoolId): ?Teacher
+    {
+        return $this->query()
+            ->with(['user', 'department'])
+            ->where('school_id', $schoolId)
+            ->where('user_id', $userId)
+            ->first();
+    }
+
     public function findActiveCandidatesInSchool(int $schoolId, ?int $departmentId): Collection
     {
         $query = $this->query()

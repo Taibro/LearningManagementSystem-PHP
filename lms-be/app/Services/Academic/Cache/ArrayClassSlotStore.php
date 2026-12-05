@@ -22,6 +22,11 @@ class ArrayClassSlotStore implements ClassSlotStoreInterface
      */
     private array $studentLocks = [];
 
+    /**
+     * @var array<string, array{payload: array<string, mixed>, expiresAt: int}>
+     */
+    private array $weeklySchedules = [];
+
     public function initializeClass(string $classUuid, int $availableSlots, array $enrolledStudentUuids = []): void
     {
         $normalizedClass = strtolower(trim($classUuid));
@@ -118,6 +123,51 @@ class ArrayClassSlotStore implements ClassSlotStoreInterface
 
     public function invalidateStudentScheduleCache(string $studentUuid): void
     {
-        // No-op in array driver.
+        $prefix = 'schedule:student:' . strtolower(trim($studentUuid)) . ':';
+        foreach (array_keys($this->weeklySchedules) as $key) {
+            if (str_starts_with($key, $prefix)) {
+                unset($this->weeklySchedules[$key]);
+            }
+        }
+    }
+
+    public function invalidateLecturerScheduleCache(string $teacherUuid): void
+    {
+        $prefix = 'schedule:lecturer:' . strtolower(trim($teacherUuid)) . ':';
+        foreach (array_keys($this->weeklySchedules) as $key) {
+            if (str_starts_with($key, $prefix)) {
+                unset($this->weeklySchedules[$key]);
+            }
+        }
+    }
+
+    public function getWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart): ?array
+    {
+        $key = $this->weeklyScheduleKey($role, $ownerUuid, $weekStart);
+        if (! isset($this->weeklySchedules[$key])) {
+            return null;
+        }
+
+        if ($this->weeklySchedules[$key]['expiresAt'] <= time()) {
+            unset($this->weeklySchedules[$key]);
+
+            return null;
+        }
+
+        return $this->weeklySchedules[$key]['payload'];
+    }
+
+    public function putWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart, array $payload, int $ttlSeconds = 900): void
+    {
+        $key = $this->weeklyScheduleKey($role, $ownerUuid, $weekStart);
+        $this->weeklySchedules[$key] = [
+            'payload' => $payload,
+            'expiresAt' => time() + max(1, $ttlSeconds),
+        ];
+    }
+
+    private function weeklyScheduleKey(string $role, string $ownerUuid, string $weekStart): string
+    {
+        return sprintf('schedule:%s:%s:%s', strtolower(trim($role)), strtolower(trim($ownerUuid)), trim($weekStart));
     }
 }

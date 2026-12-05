@@ -18,6 +18,8 @@ interface TeacherRepositoryInterface extends BaseRepositoryInterface
 
     public function findByUuidInSchool(string $uuid, int $schoolId): ?Teacher;
 
+    public function findByUserIdInSchool(int $userId, int $schoolId): ?Teacher;
+
     /**
      * Find active teachers in a school (optionally narrowed by department) for class assignment.
      *

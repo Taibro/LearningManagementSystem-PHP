@@ -48,4 +48,23 @@ interface ClassSlotStoreInterface
      * Invalidate cached weekly schedule entries for a student.
      */
     public function invalidateStudentScheduleCache(string $studentUuid): void;
+
+    /**
+     * Invalidate cached weekly schedule entries for a lecturer.
+     */
+    public function invalidateLecturerScheduleCache(string $teacherUuid): void;
+
+    /**
+     * Retrieve cached projected weekly schedule payload (role: student|lecturer).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart): ?array;
+
+    /**
+     * Store projected weekly schedule payload in Redis/cache with TTL (default 15 minutes).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function putWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart, array $payload, int $ttlSeconds = 900): void;
 }

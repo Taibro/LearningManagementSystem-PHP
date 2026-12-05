@@ -29,4 +29,42 @@ class ScheduleRepository extends BaseRepository implements ScheduleRepositoryInt
             })
             ->get();
     }
+
+    public function findActiveForStudentInWindow(int $schoolId, int $studentId, string $weekStart, string $weekEnd): Collection
+    {
+        return $this->query()
+            ->with(['class.course', 'class.teacher.user', 'room.school_branch'])
+            ->where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->whereDate('effective_from', '<=', $weekEnd)
+            ->whereDate('effective_to', '>=', $weekStart)
+            ->whereHas('class', static function ($classQuery) use ($studentId): void {
+                $classQuery->where('status', '!=', 'CANCELLED')
+                    ->whereHas('enrollments', static function ($enrollmentQuery) use ($studentId): void {
+                        $enrollmentQuery->where('student_id', $studentId)
+                            ->whereIn('status', ['ENROLLED', 'COMPLETED']);
+                    });
+            })
+            ->get();
+    }
+
+    public function findActiveForLecturerInWindow(int $schoolId, int $teacherId, string $weekStart, string $weekEnd): Collection
+    {
+        return $this->query()
+            ->with(['class.course', 'class.teacher.user', 'room.school_branch'])
+            ->where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->whereDate('effective_from', '<=', $weekEnd)
+            ->whereDate('effective_to', '>=', $weekStart)
+            ->whereHas('class', static function ($classQuery) use ($teacherId): void {
+                $classQuery->where('status', '!=', 'CANCELLED')
+                    ->where(static function ($teacherScope) use ($teacherId): void {
+                        $teacherScope->where('teacher_id', $teacherId)
+                            ->orWhereHas('teachers', static function ($coTeacherQuery) use ($teacherId): void {
+                                $coTeacherQuery->where('teachers.id', $teacherId);
+                            });
+                    });
+            })
+            ->get();
+    }
 }

@@ -41,6 +41,10 @@ jobs:
           VITE_KEYCLOAK_URL: https://${{ vars.AUTH_DOMAIN }}
           VITE_KEYCLOAK_REALM: lms
           VITE_KEYCLOAK_CLIENT_ID: lms-web
+          VITE_REVERB_APP_KEY: ${{ secrets.LMS_REVERB_APP_KEY }}
+          VITE_REVERB_HOST: ${{ vars.API_DOMAIN }}
+          VITE_REVERB_PORT: 443
+          VITE_REVERB_SCHEME: https
 
       - name: Add SPA fallback rule
         run: echo "/* /index.html 200" > dist/_redirects

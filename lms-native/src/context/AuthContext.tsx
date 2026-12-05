@@ -4,6 +4,10 @@ import { storageService } from '../services/storage';
 import { apiClient } from '../api/client';
 import { studentApi } from '../api/studentApi';
 import { ENV } from '../config/env';
+import {
+  registerDevicePushToken,
+  unregisterDevicePushToken,
+} from '../services/notifications/pushNotificationService';
 
 export interface AuthContextType {
   user: StudentProfile | null;
@@ -72,6 +76,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = useCallback(async () => {
     const refreshToken = apiClient.getRefreshToken() || (await storageService.getRefreshToken());
     try {
+      await unregisterDevicePushToken();
+    } catch {
+      // Best-effort device push token revocation
+    }
+    try {
       await studentApi.logout(refreshToken);
     } catch {
       // Best-effort server session revocation; always clear local session
@@ -134,6 +143,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               setUser(syncedUser);
               setIsAuthenticated(true);
               await storageService.setUser(syncedUser);
+              registerDevicePushToken().catch(() => {});
             } catch {
               if (!isMounted) return;
               await clearLocalSession();
@@ -218,6 +228,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setSavedStudentCode(remember ? studentCode : '');
         setSavedSchoolCode(remember ? schoolCode : ENV.SCHOOL_CODE);
         setRememberMe(remember);
+        registerDevicePushToken().catch(() => {});
         return true;
       } catch (err) {
         console.warn('[AuthProvider] Login failed:', err);

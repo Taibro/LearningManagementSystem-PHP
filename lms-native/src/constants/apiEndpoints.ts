@@ -41,5 +41,14 @@ export const API_ENDPOINTS = {
     SURVEYS: '/student/surveys',
     CHATBOT: '/student/chatbot',
   },
+  DEVICES: {
+    REGISTER: '/devices/register',
+    UNREGISTER: (deviceId: string) => `/devices/${encodeURIComponent(deviceId)}`,
+  },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    MARK_READ: (notificationId: string) => `/notifications/${encodeURIComponent(notificationId)}/read`,
+    MARK_ALL_READ: '/notifications/read-all',
+  },
 } as const;
 

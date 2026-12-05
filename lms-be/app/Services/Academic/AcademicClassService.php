@@ -19,12 +19,10 @@ use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Services\Academic\Actions\AutoAssignTeacherAction;
 use App\Services\Academic\Actions\AutoScheduleClassAction;
 use App\Services\Contracts\AcademicClassServiceInterface;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use App\Services\Contracts\ClassSlotStoreInterface;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Throwable;
 
 class AcademicClassService implements AcademicClassServiceInterface
 {
@@ -32,6 +30,7 @@ class AcademicClassService implements AcademicClassServiceInterface
         private readonly RepositoryWrapperInterface $repositories,
         private readonly AutoAssignTeacherAction $autoAssignTeacherAction,
         private readonly AutoScheduleClassAction $autoScheduleClassAction,
+        private readonly ClassSlotStoreInterface $slotStore,
     ) {}
 
     public function createClass(
@@ -237,7 +236,11 @@ class AcademicClassService implements AcademicClassServiceInterface
         });
 
         $courseClass = $persisted['class'];
-        $this->initializeClassSlotCounter((string) $courseClass->classes_id, (int) $courseClass->max_students);
+        $this->slotStore->initializeClass(
+            classUuid: (string) $courseClass->classes_id,
+            availableSlots: (int) $courseClass->max_students,
+            enrolledStudentUuids: [],
+        );
 
         return $this->mapToResponseDto(
             courseClass: $courseClass,
@@ -249,18 +252,6 @@ class AcademicClassService implements AcademicClassServiceInterface
             score: $selectedScore,
             createdSchedules: $persisted['schedules'],
         );
-    }
-
-    private function initializeClassSlotCounter(string $classUuid, int $maxStudents): void
-    {
-        try {
-            Cache::forever('class:slots:' . $classUuid, $maxStudents);
-        } catch (Throwable $e) {
-            Log::warning('Failed to initialize class slot counter in cache', [
-                'classUuid' => $classUuid,
-                'error' => $e->getMessage(),
-            ]);
-        }
     }
 
     /**

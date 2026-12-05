@@ -9,6 +9,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class TuitionInvoice
@@ -73,12 +74,18 @@ class TuitionInvoice extends Model
 		return $this->belongsTo(School::class);
 	}
 
-	public function student()
+	/**
+	 * @return BelongsTo<Student, $this>
+	 */
+	public function student(): BelongsTo
 	{
 		return $this->belongsTo(Student::class);
 	}
 
-	public function semester()
+	/**
+	 * @return BelongsTo<Semester, $this>
+	 */
+	public function semester(): BelongsTo
 	{
 		return $this->belongsTo(Semester::class);
 	}

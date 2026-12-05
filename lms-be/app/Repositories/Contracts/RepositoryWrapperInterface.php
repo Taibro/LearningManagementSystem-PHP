@@ -38,6 +38,10 @@ interface RepositoryWrapperInterface
 
     public function notifications(): NotificationRepositoryInterface;
 
+    public function enrollments(): EnrollmentRepositoryInterface;
+
+    public function tuitionInvoices(): TuitionInvoiceRepositoryInterface;
+
     /**
      * Execute a callback within a database transaction (Unit of Work).
      *

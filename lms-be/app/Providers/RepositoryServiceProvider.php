@@ -6,6 +6,7 @@ use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
 use App\Repositories\Contracts\CourseRepositoryInterface;
+use App\Repositories\Contracts\EnrollmentRepositoryInterface;
 use App\Repositories\Contracts\ImageUploadRepositoryInterface;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
@@ -17,12 +18,14 @@ use App\Repositories\Contracts\SchoolRepositoryInterface;
 use App\Repositories\Contracts\SemesterRepositoryInterface;
 use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
+use App\Repositories\Contracts\TuitionInvoiceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\UserRoleRepositoryInterface;
 use App\Repositories\Eloquent\AuditLogRepository;
 use App\Repositories\Eloquent\ClassTeacherRepository;
 use App\Repositories\Eloquent\CourseClassRepository;
 use App\Repositories\Eloquent\CourseRepository;
+use App\Repositories\Eloquent\EnrollmentRepository;
 use App\Repositories\Eloquent\ImageUploadRepository;
 use App\Repositories\Eloquent\NotificationRepository;
 use App\Repositories\Eloquent\RepositoryWrapper;
@@ -34,6 +37,7 @@ use App\Repositories\Eloquent\SchoolRepository;
 use App\Repositories\Eloquent\SemesterRepository;
 use App\Repositories\Eloquent\StudentRepository;
 use App\Repositories\Eloquent\TeacherRepository;
+use App\Repositories\Eloquent\TuitionInvoiceRepository;
 use App\Repositories\Eloquent\UserRepository;
 use App\Repositories\Eloquent\UserRoleRepository;
 use Illuminate\Support\ServiceProvider;
@@ -62,6 +66,8 @@ class RepositoryServiceProvider extends ServiceProvider
         ScheduleRepositoryInterface::class => ScheduleRepository::class,
         AuditLogRepositoryInterface::class => AuditLogRepository::class,
         NotificationRepositoryInterface::class => NotificationRepository::class,
+        EnrollmentRepositoryInterface::class => EnrollmentRepository::class,
+        TuitionInvoiceRepositoryInterface::class => TuitionInvoiceRepository::class,
     ];
 
     /**

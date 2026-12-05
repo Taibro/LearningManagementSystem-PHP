@@ -33,7 +33,7 @@ services:
       - --maxmemory-policy
       - allkeys-lru
     ports:
-      - "127.0.0.1:6379:6379"
+      - "0.0.0.0:6379:6379"
     volumes: [lms_redis_data:/data]
     healthcheck:
       test: ["CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
@@ -53,7 +53,7 @@ services:
       RI_REDIS_ALIAS: LMS Redis
       RI_REDIS_PASSWORD: ${REDIS_PASSWORD}
     ports:
-      - "127.0.0.1:5540:5540"
+      - "0.0.0.0:5540:5540"
     volumes: [lms_redis_insight_data:/data]
     depends_on:
       lms_redis: { condition: service_healthy }

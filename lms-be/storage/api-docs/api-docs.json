@@ -105,6 +105,299 @@
                 ]
             }
         },
+        "/api/{version}/course-registrations": {
+            "get": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "List open classes available for student course registration",
+                "description": "Lists open UPCOMING/ONGOING classes in the requested semester UUID along with live remaining slots and student eligibility checks.",
+                "operationId": "listAvailableCourseRegistrations",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "semesterId",
+                        "in": "query",
+                        "description": "Public UUID of the semester (semesters.semesters_id)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Enrollment type: NORMAL, RETAKE, or IMPROVE",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "NORMAL"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Open classes retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvailableCourseRegistrationsResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student profile or semester UUID not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "Register authenticated student into a course class (Redis Lua + PostgreSQL FOR UPDATE)",
+                "description": "Enrolls the authenticated student using a 2-layer concurrency guard: Redis student lock + atomic Lua slot reservation, followed by PostgreSQL FOR UPDATE transaction, schedule conflict checks, and tuition invoice recalculation.",
+                "operationId": "registerCourseClass",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterCourseClassRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Enrolled successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseRegistrationResultDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student profile or class UUID not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Concurrent registration request in progress for this student",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Class full, duplicate enrollment, credit limit exceeded, or schedule conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/course-registrations/{classId}": {
+            "delete": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "Drop an enrolled course class and release its slot in PostgreSQL and Redis",
+                "description": "DELETE /api/{version}/course-registrations/{classId}",
+                "operationId": "cancelCourseRegistration",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Course registration cancelled successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CancelCourseRegistrationResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Active enrollment or class UUID not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Concurrent registration operation in progress for this student",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid UUID or class cannot be dropped",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/schools/active": {
             "get": {
                 "tags": [
@@ -1331,6 +1624,118 @@
                 },
                 "type": "object"
             },
+            "AvailableClassForRegistrationDto": {
+                "title": "Available Class For Registration",
+                "description": "Open course class details with live remaining slots and student eligibility status",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "maxStudents": {
+                        "type": "integer"
+                    },
+                    "enrolledCount": {
+                        "type": "integer"
+                    },
+                    "availableSlots": {
+                        "type": "integer"
+                    },
+                    "isEnrolled": {
+                        "type": "boolean"
+                    },
+                    "canEnroll": {
+                        "type": "boolean"
+                    },
+                    "ineligibleReason": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "course": {
+                        "$ref": "#/components/schemas/CourseSummaryDto"
+                    },
+                    "teacher": {
+                        "$ref": "#/components/schemas/TeacherBriefDto"
+                    },
+                    "schedules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClassScheduleItemDto"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "AvailableCourseRegistrationsResponseDto": {
+                "title": "Available Course Registrations Response",
+                "description": "List of open classes and current credit summary for course registration",
+                "properties": {
+                    "semester": {
+                        "$ref": "#/components/schemas/SemesterSummaryDto"
+                    },
+                    "enrollmentType": {
+                        "type": "string"
+                    },
+                    "currentCredits": {
+                        "type": "integer"
+                    },
+                    "maxCredits": {
+                        "type": "integer"
+                    },
+                    "classes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AvailableClassForRegistrationDto"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "CancelCourseRegistrationResponseDto": {
+                "title": "Cancel Course Registration Response",
+                "description": "Dropped enrollment confirmation and updated tuition invoice payload",
+                "properties": {
+                    "enrollmentId": {
+                        "description": "Public UUID of the dropped enrollment (enrollments.enrollments_id)",
+                        "type": "string"
+                    },
+                    "classId": {
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "classCode": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "remainingSlots": {
+                        "type": "integer"
+                    },
+                    "tuitionInvoice": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/TuitionInvoiceSummaryDto"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "ClassScheduleItemDto": {
                 "title": "Class Schedule Item",
                 "description": "Generated non-conflicting schedule slot with UUID identifiers for schedule, room, and branch",
@@ -1380,6 +1785,49 @@
                     },
                     "sessionType": {
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "CourseRegistrationResultDto": {
+                "title": "Course Registration Result",
+                "description": "Confirmed enrollment and updated tuition invoice payload with UUID identifiers",
+                "properties": {
+                    "enrollmentId": {
+                        "description": "Public UUID of the enrollment (enrollments.enrollments_id)",
+                        "type": "string"
+                    },
+                    "classId": {
+                        "description": "Public UUID of the enrolled class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "classCode": {
+                        "type": "string"
+                    },
+                    "className": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "course": {
+                        "$ref": "#/components/schemas/CourseSummaryDto"
+                    },
+                    "semester": {
+                        "$ref": "#/components/schemas/SemesterSummaryDto"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "enrollmentType": {
+                        "type": "string"
+                    },
+                    "enrolledAt": {
+                        "type": "string"
+                    },
+                    "remainingSlots": {
+                        "type": "integer"
+                    },
+                    "tuitionInvoice": {
+                        "$ref": "#/components/schemas/TuitionInvoiceSummaryDto"
                     }
                 },
                 "type": "object"
@@ -1534,6 +1982,42 @@
                 },
                 "type": "object"
             },
+            "ListAvailableClassesRequestDto": {
+                "title": "List Available Classes Request",
+                "description": "Query parameters to list open classes for course registration by semester UUID and enrollment type",
+                "required": [
+                    "semesterId"
+                ],
+                "properties": {
+                    "semesterId": {
+                        "description": "Public UUID of the semester (semesters.semesters_id)",
+                        "type": "string"
+                    },
+                    "type": {
+                        "description": "Enrollment type: NORMAL, RETAKE, or IMPROVE",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "RegisterCourseClassRequestDto": {
+                "title": "Register Course Class Request",
+                "description": "Payload to enroll the authenticated student into an open course class using UUID",
+                "required": [
+                    "classId"
+                ],
+                "properties": {
+                    "classId": {
+                        "description": "Public UUID of the target course class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "enrollmentType": {
+                        "description": "Enrollment type: NORMAL, RETAKE, or IMPROVE",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "SemesterSummaryDto": {
                 "title": "Semester Summary",
                 "description": "Public UUID summary of the class semester",
@@ -1546,6 +2030,54 @@
                         "type": "string"
                     },
                     "name": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "TeacherBriefDto": {
+                "title": "Teacher Brief Summary",
+                "description": "Brief public UUID summary of a lecturer",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the teacher (teachers.teachers_id)",
+                        "type": "string"
+                    },
+                    "teacherCode": {
+                        "type": "string"
+                    },
+                    "fullName": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "TuitionInvoiceSummaryDto": {
+                "title": "Tuition Invoice Summary",
+                "description": "Recalculated tuition invoice summary for the semester",
+                "properties": {
+                    "id": {
+                        "description": "Public UUID of the tuition invoice (tuition_invoices.tuition_invoices_id)",
+                        "type": "string"
+                    },
+                    "invoiceCode": {
+                        "type": "string"
+                    },
+                    "totalCredits": {
+                        "type": "integer"
+                    },
+                    "totalAmount": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "paidAmount": {
+                        "type": "number",
+                        "format": "float"
+                    },
+                    "dueDate": {
+                        "type": "string"
+                    },
+                    "status": {
                         "type": "string"
                     }
                 },
@@ -2340,6 +2872,10 @@
         {
             "name": "Classes",
             "description": "API endpoints for academic class management and auto-scheduling"
+        },
+        {
+            "name": "Course Registrations",
+            "description": "API endpoints for student course registration with Redis + PostgreSQL concurrency protection"
         },
         {
             "name": "Authentication",

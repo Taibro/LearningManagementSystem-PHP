@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Academic\CourseClassController;
 use App\Http\Controllers\Academic\CourseRegistrationController;
+use App\Http\Controllers\Academic\WeeklyScheduleController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Storage\FileUploadController;
@@ -65,6 +66,12 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
                 Route::post('/', [CourseRegistrationController::class, 'store'])->name('version.course-registrations.store');
                 Route::delete('/{classId}', [CourseRegistrationController::class, 'destroy'])->name('version.course-registrations.destroy');
             });
+        });
+
+    Route::prefix('schedules')
+        ->middleware(['auth:api', 'role:STUDENT,LECTURER'])
+        ->group(function () {
+            Route::get('/weekly', [WeeklyScheduleController::class, 'weekly'])->name('version.schedules.weekly');
         });
 
     Route::prefix('uploads')

@@ -12,6 +12,7 @@ use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
+use App\Repositories\Contracts\ScheduleExceptionRepositoryInterface;
 use App\Repositories\Contracts\ScheduleRepositoryInterface;
 use App\Repositories\Contracts\SchoolBranchRepositoryInterface;
 use App\Repositories\Contracts\SchoolRepositoryInterface;
@@ -62,6 +63,8 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     private ?EnrollmentRepositoryInterface $enrollmentRepository = null;
 
     private ?TuitionInvoiceRepositoryInterface $tuitionInvoiceRepository = null;
+
+    private ?ScheduleExceptionRepositoryInterface $scheduleExceptionRepository = null;
 
     public function __construct(
         private readonly Container $container,
@@ -155,6 +158,11 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     public function tuitionInvoices(): TuitionInvoiceRepositoryInterface
     {
         return $this->tuitionInvoiceRepository ??= $this->container->make(TuitionInvoiceRepositoryInterface::class);
+    }
+
+    public function scheduleExceptions(): ScheduleExceptionRepositoryInterface
+    {
+        return $this->scheduleExceptionRepository ??= $this->container->make(ScheduleExceptionRepositoryInterface::class);
     }
 
     public function transaction(Closure $callback, ?string $connection = null): mixed

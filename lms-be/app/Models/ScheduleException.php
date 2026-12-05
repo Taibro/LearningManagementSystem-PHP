@@ -8,6 +8,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class ScheduleException
@@ -90,17 +91,26 @@ class ScheduleException extends Model
 		return $this->belongsTo(School::class);
 	}
 
-	public function schedule()
+	/**
+	 * @return BelongsTo<Schedule, $this>
+	 */
+	public function schedule(): BelongsTo
 	{
 		return $this->belongsTo(Schedule::class);
 	}
 
-	public function room()
+	/**
+	 * @return BelongsTo<Room, $this>
+	 */
+	public function room(): BelongsTo
 	{
 		return $this->belongsTo(Room::class, 'new_room_id');
 	}
 
-	public function teacher()
+	/**
+	 * @return BelongsTo<Teacher, $this>
+	 */
+	public function teacher(): BelongsTo
 	{
 		return $this->belongsTo(Teacher::class, 'substitute_teacher_id');
 	}

@@ -42,6 +42,8 @@ interface RepositoryWrapperInterface
 
     public function tuitionInvoices(): TuitionInvoiceRepositoryInterface;
 
+    public function scheduleExceptions(): ScheduleExceptionRepositoryInterface;
+
     /**
      * Execute a callback within a database transaction (Unit of Work).
      *

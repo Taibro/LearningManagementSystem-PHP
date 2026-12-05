@@ -1,6 +1,7 @@
 <?php
 
 use App\DTOs\Common\PagedResultDto;
+use App\Repositories\Contracts\AttendanceRecordRepositoryInterface;
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
@@ -50,7 +51,8 @@ test('RepositoryWrapperInterface resolves as scoped Unit of Work and lazy-loads 
         ->and($wrapperA->notifications())->toBeInstanceOf(NotificationRepositoryInterface::class)
         ->and($wrapperA->enrollments())->toBeInstanceOf(EnrollmentRepositoryInterface::class)
         ->and($wrapperA->tuitionInvoices())->toBeInstanceOf(TuitionInvoiceRepositoryInterface::class)
-        ->and($wrapperA->scheduleExceptions())->toBeInstanceOf(ScheduleExceptionRepositoryInterface::class);
+        ->and($wrapperA->scheduleExceptions())->toBeInstanceOf(ScheduleExceptionRepositoryInterface::class)
+        ->and($wrapperA->attendanceRecords())->toBeInstanceOf(AttendanceRecordRepositoryInterface::class);
 });
 
 test('All repositories default to null (RLS) connection and asSystemOwner scopes override safely', function () {
@@ -76,6 +78,7 @@ test('All repositories default to null (RLS) connection and asSystemOwner scopes
         $wrapper->enrollments(),
         $wrapper->tuitionInvoices(),
         $wrapper->scheduleExceptions(),
+        $wrapper->attendanceRecords(),
     ] as $repo) {
         $prop = new ReflectionProperty($repo, 'connection');
         expect($prop->getValue($repo))->toBeNull();

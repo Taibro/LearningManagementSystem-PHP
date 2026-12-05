@@ -8,6 +8,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class AttendanceRecord
@@ -66,12 +67,18 @@ class AttendanceRecord extends Model
 		return $this->belongsTo(School::class);
 	}
 
-	public function schedule()
+	/**
+	 * @return BelongsTo<Schedule, $this>
+	 */
+	public function schedule(): BelongsTo
 	{
 		return $this->belongsTo(Schedule::class);
 	}
 
-	public function student()
+	/**
+	 * @return BelongsTo<Student, $this>
+	 */
+	public function student(): BelongsTo
 	{
 		return $this->belongsTo(Student::class);
 	}

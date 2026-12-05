@@ -44,6 +44,8 @@ interface RepositoryWrapperInterface
 
     public function scheduleExceptions(): ScheduleExceptionRepositoryInterface;
 
+    public function attendanceRecords(): AttendanceRecordRepositoryInterface;
+
     /**
      * Execute a callback within a database transaction (Unit of Work).
      *

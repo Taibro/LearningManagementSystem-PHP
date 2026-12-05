@@ -23,4 +23,6 @@ interface ScheduleExceptionRepositoryInterface extends BaseRepositoryInterface
      * @return Collection<int, ScheduleException>
      */
     public function findApprovedForLecturerInWindow(int $schoolId, int $teacherId, string $weekStart, string $weekEnd): Collection;
+
+    public function isTeacherApprovedSubstituteForScheduleOnDate(int $schoolId, int $scheduleId, int $teacherId, string $date): bool;
 }

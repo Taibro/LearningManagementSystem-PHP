@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Repositories\Contracts\AttendanceRecordRepositoryInterface;
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
@@ -22,6 +23,7 @@ use App\Repositories\Contracts\TeacherRepositoryInterface;
 use App\Repositories\Contracts\TuitionInvoiceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\UserRoleRepositoryInterface;
+use App\Repositories\Eloquent\AttendanceRecordRepository;
 use App\Repositories\Eloquent\AuditLogRepository;
 use App\Repositories\Eloquent\ClassTeacherRepository;
 use App\Repositories\Eloquent\CourseClassRepository;
@@ -71,6 +73,7 @@ class RepositoryServiceProvider extends ServiceProvider
         EnrollmentRepositoryInterface::class => EnrollmentRepository::class,
         TuitionInvoiceRepositoryInterface::class => TuitionInvoiceRepository::class,
         ScheduleExceptionRepositoryInterface::class => ScheduleExceptionRepository::class,
+        AttendanceRecordRepositoryInterface::class => AttendanceRecordRepository::class,
     ];
 
     /**

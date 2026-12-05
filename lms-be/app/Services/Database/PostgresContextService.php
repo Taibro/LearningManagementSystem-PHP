@@ -12,7 +12,7 @@ class PostgresContextService
 
     private static ?string $currentRole = null;
 
-    public static function setContext(int $schoolId, int $userId, string $role): void
+    public static function setContext(int $schoolId, ?int $userId, string $role): void
     {
         self::$currentSchoolId = $schoolId;
         self::$currentUserId = $userId;
@@ -22,7 +22,7 @@ class PostgresContextService
             "SELECT set_config('app.current_school_id', ?, false),
                     set_config('app.current_user_id', ?, false),
                     set_config('app.current_role', ?, false)",
-            [(string) $schoolId, (string) $userId, $role]
+            [(string) $schoolId, (string) ($userId ?? 0), $role]
         );
     }
 

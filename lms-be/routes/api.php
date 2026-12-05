@@ -6,8 +6,11 @@ use App\Http\Controllers\Academic\CourseRegistrationController;
 use App\Http\Controllers\Academic\WeeklyScheduleController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\Notification\NotificationController;
+use App\Http\Controllers\Notification\UserDeviceController;
 use App\Http\Controllers\Storage\FileUploadController;
 use App\Http\Controllers\Student\StudentProfileController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -98,6 +101,25 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::post('/{id}/confirm', [FileUploadController::class, 'confirm'])->whereNumber('id')->name('version.uploads.confirm');
             Route::get('/{id}/download-url', [FileUploadController::class, 'presignDownload'])->whereNumber('id')->name('version.uploads.download-url');
             Route::delete('/{id}', [FileUploadController::class, 'destroy'])->whereNumber('id')->name('version.uploads.destroy');
+        });
+
+    Route::post('/broadcasting/auth', [BroadcastController::class, 'authenticate'])
+        ->middleware('auth:api')
+        ->name('version.broadcasting.auth');
+
+    Route::prefix('devices')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::post('/register', [UserDeviceController::class, 'register'])->name('version.devices.register');
+            Route::delete('/{deviceId}', [UserDeviceController::class, 'destroy'])->name('version.devices.destroy');
+        });
+
+    Route::prefix('notifications')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get('/', [NotificationController::class, 'index'])->name('version.notifications.index');
+            Route::patch('/read-all', [NotificationController::class, 'markAllAsRead'])->name('version.notifications.read-all');
+            Route::patch('/{notificationId}/read', [NotificationController::class, 'markAsRead'])->name('version.notifications.read');
         });
 
     Route::get('/user', function (Request $request) {

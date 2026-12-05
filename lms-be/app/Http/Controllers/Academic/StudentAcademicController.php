@@ -16,7 +16,7 @@ use OpenApi\Attributes as OA;
 #[OA\Tag(name: 'Student Academic', description: 'API endpoints for student academic overview, grades, conduct, scholarships, achievements, and curriculum')]
 final class StudentAcademicController extends Controller
 {
-    #[OA\Get(path: self::API_PREFIX . '/academic/overview', operationId: 'getStudentAcademicOverview', tags: ['Student Academic'], summary: 'Get student academic overview', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Overview retrieved')])]
+    #[OA\Get(path: self::API_PREFIX . '/student/overview', operationId: 'getStudentAcademicOverview', tags: ['Student Academic'], summary: 'Get student academic overview', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Overview retrieved')])]
     public function overview(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);

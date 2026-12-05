@@ -1526,7 +1526,7 @@
                 ]
             }
         },
-        "/api/{version}/academic/overview": {
+        "/api/{version}/student/overview": {
             "get": {
                 "tags": [
                     "Student Academic"
@@ -2788,6 +2788,132 @@
                 }
             }
         },
+        "/api/{version}/lecturer/ai-chat": {
+            "post": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Ask the lecturer AI teaching assistant a question",
+                "operationId": "askLecturerAiChatbot",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "message"
+                                ],
+                                "properties": {
+                                    "message": {
+                                        "type": "string",
+                                        "example": "Tuần này tôi dạy những lớp nào?",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "AI reply generated"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    },
+                    "503": {
+                        "description": "AI service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/lecturer/ai-chat/history": {
+            "get": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Get recent AI chat messages for the authenticated lecturer",
+                "operationId": "getLecturerAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Clear AI chat history for the authenticated lecturer",
+                "operationId": "clearLecturerAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history cleared"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/lecturer/profile": {
             "get": {
                 "tags": [
@@ -3373,6 +3499,132 @@
                 "responses": {
                     "200": {
                         "description": "Timetable published"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/ai-chat": {
+            "post": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Ask the school admin AI assistant a question",
+                "operationId": "askSchoolAdminAiChatbot",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "message"
+                                ],
+                                "properties": {
+                                    "message": {
+                                        "type": "string",
+                                        "example": "Thống kê tổng quan của trường hiện tại?",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "AI reply generated"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    },
+                    "503": {
+                        "description": "AI service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/ai-chat/history": {
+            "get": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Get recent AI chat messages for the authenticated school admin",
+                "operationId": "getSchoolAdminAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Clear AI chat history for the authenticated school admin",
+                "operationId": "clearSchoolAdminAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history cleared"
                     }
                 },
                 "security": [
@@ -4604,6 +4856,132 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/student/ai-chat": {
+            "post": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Ask the student AI academic assistant a question",
+                "operationId": "askStudentAiChatbot",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "message"
+                                ],
+                                "properties": {
+                                    "message": {
+                                        "type": "string",
+                                        "example": "Thứ 4 tuần này tôi học môn gì?",
+                                        "maxLength": 500
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "AI reply generated"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded"
+                    },
+                    "503": {
+                        "description": "AI service unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/student/ai-chat/history": {
+            "get": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Get recent AI chat messages for the authenticated student",
+                "operationId": "getStudentAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "AI Assistant"
+                ],
+                "summary": "Clear AI chat history for the authenticated student",
+                "operationId": "clearStudentAiChatHistory",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "AI chat history cleared"
                     }
                 },
                 "security": [
@@ -6644,6 +7022,10 @@
         {
             "name": "File Uploads",
             "description": "Cloudflare R2 presigned upload and download URL endpoints"
+        },
+        {
+            "name": "AI Assistant",
+            "description": "API endpoints for the role-scoped AI academic assistant chatbot powered by Gemini Function Calling"
         },
         {
             "name": "Student Profile",

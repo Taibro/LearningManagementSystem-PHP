@@ -284,11 +284,13 @@ const QRCodeAttendance = () => {
             }`}
           >
             {isActive && sessionInfo?.qrToken ? (
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(sessionInfo.qrToken)}`}
-                alt="QR Code Điểm danh"
-                className="w-56 h-56 rounded-xl shadow-md mix-blend-multiply"
-              />
+              <div className="bg-white p-2 rounded-2xl shadow-md">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=2&data=${encodeURIComponent(sessionInfo.qrToken)}`}
+                  alt="QR Code Điểm danh"
+                  className="w-56 h-56 rounded-lg"
+                />
+              </div>
             ) : (
               <div className="text-center text-gray-400 text-xs font-medium px-6">
                 Chọn lớp học &amp; ca học rồi bấm <b>Mở phiên QR điểm danh</b> để chiếu mã lên màn hình lớp.

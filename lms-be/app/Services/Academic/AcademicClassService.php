@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Services\Academic\Actions\AutoAssignTeacherAction;
 use App\Services\Academic\Actions\AutoScheduleClassAction;
+use App\Services\Chat\ClassChatSyncService;
 use App\Services\Contracts\AcademicClassServiceInterface;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use Illuminate\Support\Str;
@@ -240,6 +241,13 @@ class AcademicClassService implements AcademicClassServiceInterface
             classUuid: (string) $courseClass->classes_id,
             availableSlots: (int) $courseClass->max_students,
             enrolledStudentUuids: [],
+        );
+
+        app(ClassChatSyncService::class)->ensureClassGroupConversation(
+            schoolId: $schoolId,
+            classId: (int) $courseClass->id,
+            className: (string) ($courseClass->name ?: $courseClass->code),
+            teacherUserId: $selectedTeacher->user_id,
         );
 
         return $this->mapToResponseDto(

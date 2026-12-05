@@ -64,6 +64,9 @@ jobs:
           LMS_R2_BUCKET: ${{ secrets.LMS_R2_BUCKET }}
           LMS_R2_ENDPOINT: ${{ secrets.LMS_R2_ENDPOINT }}
           LMS_R2_PUBLIC_URL: ${{ secrets.LMS_R2_PUBLIC_URL }}
+          LMS_SOLVER_BASE_URL: ${{ secrets.LMS_SOLVER_BASE_URL }}
+          LMS_SOLVER_API_KEY: ${{ secrets.LMS_SOLVER_API_KEY }}
+          LMS_SOLVER_WEBHOOK_SECRET: ${{ secrets.LMS_SOLVER_WEBHOOK_SECRET }}
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
           GHCR_OWNER: ${{ env.REPO_OWNER }}
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}

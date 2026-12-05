@@ -12,15 +12,12 @@ import Semesters from './pages/Semesters/Semesters';
 import Courses from './pages/Courses/Courses';
 import Classes from './pages/Classes/Classes';
 import Schedule from './pages/Schedule/Schedule';
-import Exceptions from './pages/Exceptions/Exceptions';
 import Teachers from './pages/Teachers/Teachers';
 import Students from './pages/Students/Students';
 import Users from './pages/Users/Users';
 import Enrollments from './pages/Enrollments/Enrollments';
 import Attendance from './pages/Attendance/Attendance';
 import Grades from './pages/Grades/Grades';
-import Tuition from './pages/Tuition/Tuition';
-import Payments from './pages/Payments/Payments';
 import Notifications from './pages/Notifications/Notifications';
 import Settings from './pages/Settings/Settings';
 import BatchScheduling from './pages/BatchScheduling/BatchScheduling';
@@ -47,15 +44,12 @@ export default function AppAdmin({ schoolName, roleName }) {
           <Route path="classes" element={<Classes />} />
           <Route path="batch-scheduling" element={<BatchScheduling />} />
           <Route path="schedule" element={<Schedule />} />
-          <Route path="exceptions" element={<Exceptions />} />
           <Route path="teachers" element={<Teachers />} />
           <Route path="students" element={<Students />} />
           <Route path="users" element={<Users />} />
           <Route path="enrollments" element={<Enrollments />} />
           <Route path="attendance" element={<Attendance />} />
           <Route path="grades" element={<Grades />} />
-          <Route path="tuition" element={<Tuition />} />
-          <Route path="payments" element={<Payments />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="settings" element={<Settings />} />
         </Route>

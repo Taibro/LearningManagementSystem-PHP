@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Settings, CheckCircle2, GraduationCap, CreditCard, LogOut } from 'lucide-react';
+import { Settings, CheckCircle2, GraduationCap, LogOut } from 'lucide-react';
 import { FaHome } from "react-icons/fa";
 import { logoutPortal } from '../../../config/apiConfig';
 
@@ -10,7 +10,6 @@ export default function Sidebar() {
     'ttc': true, 
     'hoctap': true, 
     'dkhp': false, 
-    'hocphi': false, 
     'khac': false 
   });
   
@@ -68,18 +67,6 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className="sidebar-section">
-        <div className={`sidebar-parent ${open.hocphi ? 'open' : ''}`} onClick={() => toggle('hocphi')}>
-          <span><CreditCard className="w-4 h-4 inline-block mr-2" /> HỌC PHÍ</span><span className="caret">▾</span>
-        </div>
-        <div className={`sub-menu ${open.hocphi ? 'open' : ''}`}>
-          <NavLink to="/tuition-fee" className={navClass}>Tra cứu công nợ</NavLink>
-          <NavLink to="/online-payment" className={navClass}>Thanh toán trực tuyến</NavLink>
-          <NavLink to="/online-receipts" className={navClass}>Phiếu thu trực tuyến</NavLink>
-        </div>
-      </div>
-
-      
       <div className="sidebar-section">
         <div className={`sidebar-parent ${open.khac ? 'open' : ''}`} onClick={() => toggle('khac')}>
           <span><Settings className="w-4 h-4 inline-block mr-2" /> KHÁC</span><span className="caret">▾</span>

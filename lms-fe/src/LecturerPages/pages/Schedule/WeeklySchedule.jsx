@@ -1,15 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Input from '../../components/Layout/Input';
 import { MapPin } from 'lucide-react';
-import { getWeeklySchedule } from '../../lecturerApi';
+import { getProgressSchedule, getWeeklySchedule } from '../../lecturerApi';
+
+function parseLocalDate(dateInput) {
+  if (dateInput instanceof Date) {
+    return new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateInput || ''));
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const d = new Date(dateInput);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function toLocalIso(dateInput) {
+  const d = parseLocalDate(dateInput);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 const WeeklySchedule = () => {
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() => toLocalIso(new Date()));
   const [schedules, setSchedules] = useState([]);
+  const [progressRanges, setProgressRanges] = useState([]);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const fetchSchedule = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const response = await getWeeklySchedule(selectedDate);
       const sessions = response?.sessions ?? [];
@@ -20,8 +38,15 @@ const WeeklySchedule = () => {
           roomName: s.roomCode ? `${s.roomCode}${s.roomName ? ` - ${s.roomName}` : ''}` : s.roomName || '—',
         }))
       );
-    } catch (error) {
-      console.error('Lỗi khi tải lịch học:', error);
+      if (sessions.length === 0) {
+        getProgressSchedule()
+          .then((res) => setProgressRanges((res?.items ?? []).filter((p) => p.effectiveFrom)))
+          .catch(() => {});
+      } else {
+        setProgressRanges([]);
+      }
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Không thể tải lịch giảng dạy tuần này.');
       setSchedules([]);
     } finally {
       setLoading(false);
@@ -35,19 +60,19 @@ const WeeklySchedule = () => {
   const handleDateChange = (e) => setSelectedDate(e.target.value);
 
   const handlePrevWeek = () => {
-    const dateObj = new Date(selectedDate);
+    const dateObj = parseLocalDate(selectedDate);
     dateObj.setDate(dateObj.getDate() - 7);
-    setSelectedDate(dateObj.toISOString().split('T')[0]);
+    setSelectedDate(toLocalIso(dateObj));
   };
 
   const handleNextWeek = () => {
-    const dateObj = new Date(selectedDate);
+    const dateObj = parseLocalDate(selectedDate);
     dateObj.setDate(dateObj.getDate() + 7);
-    setSelectedDate(dateObj.toISOString().split('T')[0]);
+    setSelectedDate(toLocalIso(dateObj));
   };
 
   const getMondayOf = (date) => {
-    const d = new Date(date);
+    const d = parseLocalDate(date);
     const day = d.getDay();
     const diff = day === 0 ? -6 : 1 - day;
     d.setDate(d.getDate() + diff);
@@ -107,7 +132,7 @@ const WeeklySchedule = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <Input type="date" value={selectedDate} onChange={handleDateChange} className="w-36 text-sm" />
           <button
-            onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
+            onClick={() => setSelectedDate(toLocalIso(new Date()))}
             className="btn-primary text-sm px-3 py-1.5"
           >
             Hiện tại
@@ -134,6 +159,31 @@ const WeeklySchedule = () => {
           <span className="text-gray-600">Thực hành</span>
         </div>
       </div>
+
+      {error && (
+        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && schedules.length === 0 && (
+        <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center justify-between flex-wrap gap-2">
+          <span>
+            {progressRanges.length > 0
+              ? `Tuần này chưa có buổi giảng dạy nào. Lịch theo tiến độ của bạn bắt đầu từ ${new Date(progressRanges[0].effectiveFrom).toLocaleDateString('vi-VN')}.`
+              : 'Tuần này chưa có lịch giảng dạy nào được xếp.'}
+          </span>
+          {progressRanges[0]?.effectiveFrom && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(toLocalIso(progressRanges[0].effectiveFrom))}
+              className="btn-primary text-xs px-3 py-1.5"
+            >
+              Chuyển tới tuần bắt đầu dạy
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="card overflow-hidden">
         {loading ? (

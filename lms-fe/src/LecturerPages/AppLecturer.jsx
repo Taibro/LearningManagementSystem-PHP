@@ -12,15 +12,10 @@ import Documents from './pages/Documents/Documents';
 
 import StudentAttendance from './pages/Attendance/StudentAttendance';
 import QRCodeAttendance from './pages/Attendance/QRCodeAttendance';
-import Assesment from './pages/Attendance/Assesment';
 
 import Results from './pages/Results/Results';
 import ProgressSchedule from './pages/Schedule/ProgressSchedule';
 import WeeklySchedule from './pages/Schedule/WeeklySchedule';
-
-import StopTeaching from './pages/Proposals/StopTeaching';
-import MakeupTeaching from './pages/Proposals/MakeupTeaching';
-import SubstituteTeaching from './pages/Proposals/SubstituteTeaching';
 
 import Settings from './pages/Settings/settings';
 import Statistics from './pages/Statistics/Statistics';
@@ -63,12 +58,7 @@ function AppLecturer({ schoolName }) {
           <Route path="chat" element={<ClassChat />} />
           <Route path="statistics" element={<Statistics />} />
           <Route path="survey" element={<Survey />} />
-
-          <Route path="stop-teaching" element={<StopTeaching />} />
-          <Route path="makeup-teaching" element={<MakeupTeaching />} />
-          <Route path="substitute-teaching" element={<SubstituteTeaching />} />
           <Route path="settings" element={<Settings />} />
-          {/* <Route path="/view-schedule" element={<WeeklySchedule />} /> */}
         </Route>
       </Routes>
     </Router>

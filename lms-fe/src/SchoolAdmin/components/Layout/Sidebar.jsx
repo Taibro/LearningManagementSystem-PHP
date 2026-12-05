@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { BarChart, CalendarDays, Settings, User, DollarSign, ClipboardList, CheckCircle2, GraduationCap, School, Bell, AlertTriangle, MapPin, Landmark, Library, Receipt } from 'lucide-react';
+import { BarChart, CalendarDays, Settings, User, ClipboardList, CheckCircle2, GraduationCap, School, Bell, MapPin, Landmark, Library } from 'lucide-react';
 import { logoutPortal } from '../../../config/apiConfig';
 
 export default function Sidebar() {
@@ -52,28 +52,22 @@ export default function Sidebar() {
           <NavLink to="/classes" className={navClass}><span className="nav-icon"><GraduationCap className="w-4 h-4 inline-block mr-2" /></span> Lớp học</NavLink>
           <NavLink to="/batch-scheduling" className={navClass}><span className="nav-icon"><CalendarDays className="w-4 h-4 inline-block mr-2" /></span> Xếp lịch tự động</NavLink>
           <NavLink to="/schedule" className={navClass}><span className="nav-icon"><CalendarDays className="w-4 h-4 inline-block mr-2" /></span> Lịch học</NavLink>
-          <NavLink to="/exceptions" className={navClass}><span className="nav-icon"><AlertTriangle className="w-4 h-4 inline-block mr-2" /></span> Ngoại lệ lịch <span className="nav-badge warn">1</span></NavLink>
         </div>
         <div className="nav-section">
           <div className="nav-label">Nhân sự &amp; Học sinh</div>
-          <NavLink to="/teachers" className={navClass}><span className="nav-icon">‍<School className="w-4 h-4 inline-block mr-2" /></span> Giảng viên <span className="nav-badge">3</span></NavLink>
-          <NavLink to="/students" className={navClass}><span className="nav-icon">‍<GraduationCap className="w-4 h-4 inline-block mr-2" /></span> Sinh viên <span className="nav-badge">3</span></NavLink>
+          <NavLink to="/teachers" className={navClass}><span className="nav-icon">‍<School className="w-4 h-4 inline-block mr-2" /></span> Giảng viên</NavLink>
+          <NavLink to="/students" className={navClass}><span className="nav-icon">‍<GraduationCap className="w-4 h-4 inline-block mr-2" /></span> Sinh viên</NavLink>
           <NavLink to="/users" className={navClass}><span className="nav-icon"><User className="w-4 h-4 inline-block mr-2" /></span> Tài khoản</NavLink>
         </div>
         <div className="nav-section">
           <div className="nav-label">Học tập</div>
           <NavLink to="/enrollments" className={navClass}><span className="nav-icon"><CheckCircle2 className="w-4 h-4 inline-block mr-2" /></span> Đăng ký học phần</NavLink>
-          <NavLink to="/attendance" className={navClass}><span className="nav-icon"><ClipboardList className="w-4 h-4 inline-block mr-2" /></span> Điểm danh <span className="nav-badge danger">4</span></NavLink>
+          <NavLink to="/attendance" className={navClass}><span className="nav-icon"><ClipboardList className="w-4 h-4 inline-block mr-2" /></span> Điểm danh</NavLink>
           <NavLink to="/grades" className={navClass}><span className="nav-icon"><BarChart className="w-4 h-4 inline-block mr-2" /></span> Kết quả &amp; Học bổng</NavLink>
         </div>
         <div className="nav-section">
-          <div className="nav-label">Tài chính</div>
-          <NavLink to="/tuition" className={navClass}><span className="nav-icon"><DollarSign className="w-4 h-4 inline-block mr-2" /></span> Học phí &amp; Công nợ</NavLink>
-          <NavLink to="/payments" className={navClass}><span className="nav-icon"><Receipt className="w-4 h-4 inline-block mr-2" /></span> Phiếu thu</NavLink>
-        </div>
-        <div className="nav-section">
           <div className="nav-label">Hệ thống</div>
-          <NavLink to="/notifications" className={navClass}><span className="nav-icon"><Bell className="w-4 h-4 inline-block mr-2" /></span> Thông báo <span className="nav-badge danger">12</span></NavLink>
+          <NavLink to="/notifications" className={navClass}><span className="nav-icon"><Bell className="w-4 h-4 inline-block mr-2" /></span> Thông báo</NavLink>
           <NavLink to="/settings" className={navClass}><span className="nav-icon"><Settings className="w-4 h-4 inline-block mr-2" /></span> Cài đặt trường</NavLink>
         </div>
       </div>

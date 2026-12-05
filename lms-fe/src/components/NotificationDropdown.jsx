@@ -3,7 +3,7 @@ import { Bell } from 'lucide-react';
 import useNotifications from '../hooks/useNotifications';
 
 export default function NotificationDropdown({ tokenKey }) {
-  const { notifications, unreadCount, markAsRead } = useNotifications(tokenKey);
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications(tokenKey);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -64,7 +64,14 @@ export default function NotificationDropdown({ tokenKey }) {
             )}
           </div>
           <div className="p-2 border-t border-gray-100 bg-gray-50 text-center">
-            <button className="text-xs text-blue-600 font-semibold hover:underline">Đánh dấu tất cả đã đọc</button>
+            <button
+              type="button"
+              onClick={markAllAsRead}
+              disabled={unreadCount === 0}
+              className="text-xs text-blue-600 font-semibold hover:underline disabled:opacity-50"
+            >
+              Đánh dấu tất cả đã đọc
+            </button>
           </div>
         </div>
       )}

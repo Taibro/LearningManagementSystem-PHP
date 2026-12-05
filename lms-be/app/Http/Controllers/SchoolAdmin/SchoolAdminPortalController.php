@@ -18,9 +18,12 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'School Admin', description: 'API endpoints for school administration (departments, branches, rooms, academic years, semesters, courses, users, notifications)')]
 final class SchoolAdminPortalController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/dashboard/stats', operationId: 'getSchoolAdminDashboardStats', tags: ['School Admin'], summary: 'Get school admin dashboard statistics', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Stats retrieved')])]
     public function dashboardStats(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -36,6 +39,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Departments ----
+    #[OA\Get(path: self::API_PREFIX . '/departments', operationId: 'listDepartments', tags: ['School Admin'], summary: 'List departments', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Departments retrieved')])]
     public function departments(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -45,6 +49,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/departments', operationId: 'createDepartment', tags: ['School Admin'], summary: 'Create department', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Department created')])]
     public function storeDepartment(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -69,6 +74,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($dept, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/departments/{id}', operationId: 'updateDepartment', tags: ['School Admin'], summary: 'Update department', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Department updated')])]
     public function updateDepartment(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -90,6 +96,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($dept->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/departments/{id}', operationId: 'deleteDepartment', tags: ['School Admin'], summary: 'Delete department', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Department deleted')])]
     public function destroyDepartment(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -100,6 +107,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- School Branches ----
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/branches', operationId: 'listAdminBranches', tags: ['School Admin'], summary: 'List branches', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Branches retrieved')])]
     public function branches(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -109,6 +117,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/branches', operationId: 'createBranch', tags: ['School Admin'], summary: 'Create branch', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Branch created')])]
     public function storeBranch(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -135,6 +144,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($branch, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/branches/{id}', operationId: 'updateBranch', tags: ['School Admin'], summary: 'Update branch', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Branch updated')])]
     public function updateBranch(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -158,6 +168,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($branch->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/branches/{id}', operationId: 'deleteBranch', tags: ['School Admin'], summary: 'Delete branch', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Branch deleted')])]
     public function destroyBranch(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -168,6 +179,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Rooms ----
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/rooms', operationId: 'listAdminRooms', tags: ['School Admin'], summary: 'List rooms', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Rooms retrieved')])]
     public function rooms(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -177,6 +189,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/rooms', operationId: 'createRoom', tags: ['School Admin'], summary: 'Create room', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Room created')])]
     public function storeRoom(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -209,6 +222,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($room, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/rooms/{id}', operationId: 'updateRoom', tags: ['School Admin'], summary: 'Update room', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Room updated')])]
     public function updateRoom(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -232,6 +246,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($room->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/rooms/{id}', operationId: 'deleteRoom', tags: ['School Admin'], summary: 'Delete room', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Room deleted')])]
     public function destroyRoom(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -242,6 +257,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Academic Years ----
+    #[OA\Get(path: self::API_PREFIX . '/academic-years', operationId: 'listAcademicYears', tags: ['School Admin'], summary: 'List academic years', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Academic years retrieved')])]
     public function academicYears(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -251,6 +267,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/academic-years', operationId: 'createAcademicYear', tags: ['School Admin'], summary: 'Create academic year', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Academic year created')])]
     public function storeAcademicYear(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -275,6 +292,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($year, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/academic-years/{id}', operationId: 'updateAcademicYear', tags: ['School Admin'], summary: 'Update academic year', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Academic year updated')])]
     public function updateAcademicYear(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -294,6 +312,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($year->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/academic-years/{id}', operationId: 'deleteAcademicYear', tags: ['School Admin'], summary: 'Delete academic year', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Academic year deleted')])]
     public function destroyAcademicYear(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -304,6 +323,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Semesters ----
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/semesters', operationId: 'listAdminSemesters', tags: ['School Admin'], summary: 'List semesters', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Semesters retrieved')])]
     public function semesters(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -313,6 +333,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/semesters', operationId: 'createSemester', tags: ['School Admin'], summary: 'Create semester', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Semester created')])]
     public function storeSemester(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -341,6 +362,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($semester, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/semesters/{id}', operationId: 'updateSemester', tags: ['School Admin'], summary: 'Update semester', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Semester updated')])]
     public function updateSemester(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -360,6 +382,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($semester->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/semesters/{id}', operationId: 'deleteSemester', tags: ['School Admin'], summary: 'Delete semester', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Semester deleted')])]
     public function destroySemester(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -370,6 +393,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Courses ----
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/courses', operationId: 'listAdminCourses', tags: ['School Admin'], summary: 'List courses', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Courses retrieved')])]
     public function courses(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -379,6 +403,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/courses', operationId: 'createCourse', tags: ['School Admin'], summary: 'Create course', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Course created')])]
     public function storeCourse(Request $request): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -413,6 +438,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($course, 201);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/courses/{id}', operationId: 'updateCourse', tags: ['School Admin'], summary: 'Update course', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Course updated')])]
     public function updateCourse(Request $request, string $version, string $id): JsonResponse
     {
         [$schoolId, $actor] = $this->resolveContext($request);
@@ -434,6 +460,7 @@ final class SchoolAdminPortalController extends Controller
         return response()->json($course->fresh());
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/courses/{id}', operationId: 'deleteCourse', tags: ['School Admin'], summary: 'Delete course', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Course deleted')])]
     public function destroyCourse(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -444,6 +471,7 @@ final class SchoolAdminPortalController extends Controller
     }
 
     // ---- Users, Students, Teachers, Enrollments, Broadcast Notifications ----
+    #[OA\Get(path: self::API_PREFIX . '/users', operationId: 'listUsers', tags: ['School Admin'], summary: 'List school users', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Users retrieved')])]
     public function users(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -456,6 +484,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Patch(path: self::API_PREFIX . '/users/{id}/status', operationId: 'updateUserStatus', tags: ['School Admin'], summary: 'Activate or deactivate a user', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'User status updated')])]
     public function updateUserStatus(Request $request, string $version, string $id): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -470,6 +499,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/students', operationId: 'listStudents', tags: ['School Admin'], summary: 'List students', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Students retrieved')])]
     public function students(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -483,6 +513,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/teachers', operationId: 'listAdminTeachers', tags: ['School Admin'], summary: 'List teachers', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Teachers retrieved')])]
     public function teachers(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -496,6 +527,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/enrollments', operationId: 'listEnrollments', tags: ['School Admin'], summary: 'List enrollments', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Enrollments retrieved')])]
     public function enrollments(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -510,6 +542,7 @@ final class SchoolAdminPortalController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/school-admin/notifications/broadcast', operationId: 'broadcastSchoolNotification', tags: ['School Admin'], summary: 'Broadcast notification to school users', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 202, description: 'Broadcast queued')])]
     public function broadcastNotification(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);

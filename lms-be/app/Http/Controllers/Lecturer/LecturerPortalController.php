@@ -15,9 +15,12 @@ use App\Services\Contracts\FileStorageServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Lecturer Portal', description: 'API endpoints for lecturer profile, dashboard, declarations, and salaries')]
 final class LecturerPortalController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/lecturer/profile', operationId: 'getLecturerProfile', tags: ['Lecturer Portal'], summary: 'Get lecturer profile', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Profile retrieved')])]
     public function profile(Request $request): JsonResponse
     {
         [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
@@ -42,6 +45,7 @@ final class LecturerPortalController extends Controller
         ]);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/lecturer/profile', operationId: 'updateLecturerProfile', tags: ['Lecturer Portal'], summary: 'Update lecturer profile', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Profile updated')])]
     public function updateProfile(Request $request): JsonResponse
     {
         [, $actor, $teacher] = $this->resolveLecturer($request);
@@ -77,6 +81,7 @@ final class LecturerPortalController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/lecturer/dashboard/stats', operationId: 'getLecturerDashboardStats', tags: ['Lecturer Portal'], summary: 'Get lecturer dashboard statistics', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Stats retrieved')])]
     public function dashboardStats(Request $request): JsonResponse
     {
         [$schoolId, , $teacher] = $this->resolveLecturer($request);
@@ -110,6 +115,7 @@ final class LecturerPortalController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/lecturer/declarations', operationId: 'listLecturerDeclarations', tags: ['Lecturer Portal'], summary: 'List lecturer teaching declarations', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Declarations retrieved')])]
     public function declarations(Request $request, FileStorageServiceInterface $fileStorage): JsonResponse
     {
         [$schoolId, , $teacher] = $this->resolveLecturer($request);
@@ -140,6 +146,7 @@ final class LecturerPortalController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/lecturer/declarations', operationId: 'createLecturerDeclaration', tags: ['Lecturer Portal'], summary: 'Create a lecturer teaching declaration', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Declaration created')])]
     public function storeDeclaration(Request $request): JsonResponse
     {
         [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
@@ -192,6 +199,7 @@ final class LecturerPortalController extends Controller
         ], 201);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/lecturer/salaries', operationId: 'listLecturerSalaries', tags: ['Lecturer Portal'], summary: 'List lecturer salary sheets', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Salaries retrieved')])]
     public function salaries(Request $request): JsonResponse
     {
         [$schoolId, , $teacher] = $this->resolveLecturer($request);

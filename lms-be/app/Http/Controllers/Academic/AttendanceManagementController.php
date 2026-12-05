@@ -16,9 +16,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
 final class AttendanceManagementController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/attendance/schedules/{scheduleId}/records', operationId: 'getAttendanceRecords', tags: ['Attendance'], summary: 'Get attendance records for a schedule session', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'scheduleId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Attendance records retrieved')])]
     public function records(Request $request, string $version, string $scheduleId): JsonResponse
     {
         /** @var User $actor */
@@ -64,6 +66,7 @@ final class AttendanceManagementController extends Controller
         ]);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/attendance/schedules/{scheduleId}/records/bulk', operationId: 'bulkUpsertAttendanceRecords', tags: ['Attendance'], summary: 'Bulk update attendance records for a schedule session', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'scheduleId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Attendance records updated')])]
     public function bulkUpsert(Request $request, string $version, string $scheduleId): JsonResponse
     {
         /** @var User $actor */
@@ -146,6 +149,7 @@ final class AttendanceManagementController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/attendance/summary', operationId: 'getAttendanceSummary', tags: ['Attendance'], summary: 'Get student attendance summary', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Attendance summary retrieved')])]
     public function summary(Request $request): JsonResponse
     {
         /** @var User $actor */

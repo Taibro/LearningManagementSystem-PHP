@@ -12,9 +12,12 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Class Grades', description: 'API endpoints for class gradebook management')]
 final class ClassGradeController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/classes/{classId}/grades', operationId: 'listClassGrades', tags: ['Class Grades'], summary: 'Get grades for a class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class grades retrieved')])]
     public function index(Request $request, string $version, string $classId): JsonResponse
     {
         /** @var User $actor */
@@ -55,6 +58,7 @@ final class ClassGradeController extends Controller
         ]);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/classes/{classId}/grades', operationId: 'bulkUpdateClassGrades', tags: ['Class Grades'], summary: 'Bulk update grades for a class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class grades updated')])]
     public function bulkUpdate(Request $request, string $version, string $classId): JsonResponse
     {
         /** @var User $actor */
@@ -146,6 +150,7 @@ final class ClassGradeController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/classes/{classId}/grades/lock', operationId: 'lockClassGrades', tags: ['Class Grades'], summary: 'Lock grades for a class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class grades locked')])]
     public function lock(Request $request, string $version, string $classId): JsonResponse
     {
         /** @var User $actor */

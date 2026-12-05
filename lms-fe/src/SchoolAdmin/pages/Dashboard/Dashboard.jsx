@@ -1,134 +1,115 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { DollarSign, ClipboardList, GraduationCap, School, Info, User, File } from 'lucide-react';
-import { API_BASE_URL } from '../../../config/apiConfig';
-
+import { ClipboardList, GraduationCap, School, User, Library, CalendarDays, DoorOpen } from 'lucide-react';
+import { getDashboardStats } from '../../schoolAdminApi';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
     totalStudents: 0,
     totalTeachers: 0,
+    totalCourses: 0,
     totalClasses: 0,
-    todayAbsences: 0,
-    totalTuitionDebt: 0,
-    schoolName: ''
+    activeEnrollments: 0,
+    totalRooms: 0,
   });
 
   useEffect(() => {
-    fetchStats();
+    getDashboardStats()
+      .then((data) => setStats(data))
+      .catch((err) => console.error('Lỗi tải Dashboard:', err));
   }, []);
 
-  const fetchStats = async () => {
-    try {
-      const token = localStorage.getItem('adminToken');
-      const res = await fetch(`${API_BASE_URL}/school-admin/dashboard/stats`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      } else {
-        console.warn("Lỗi xác thực hoặc không có quyền truy cập");
-      }
-    } catch (err) {
-      console.error("Lỗi tải Dashboard:", err);
-    }
-  };
+  const schoolName = localStorage.getItem('schoolName') || 'Hệ thống quản trị trường';
 
   return (
     <div className="page">
       <div className="ph mb6">
         <div>
-          <div className="ph-title">Tổng quan · {stats.schoolName || 'Đang tải...'}</div>
-          <div className="ph-sub">Cập nhật lúc: {new Date().toLocaleTimeString('vi-VN')} · Thống kê thời gian thực</div>
+          <div className="ph-title">Tổng quan · {schoolName}</div>
+          <div className="ph-sub">
+            Cập nhật lúc: {new Date().toLocaleTimeString('vi-VN')} · Thống kê thời gian thực
+          </div>
         </div>
-        <button className="btn btn-blue" onClick={() => alert('Đã xuất báo cáo tổng hợp PDF')}><File className="w-4 h-4 inline-block mr-2" /> Xuất báo cáo</button>
+        <Link to="/batch-scheduling" className="btn btn-blue" style={{ textDecoration: 'none' }}>
+          <CalendarDays className="w-4 h-4 inline-block mr-2" /> Xếp lịch tự động
+        </Link>
       </div>
 
       <div className="grid5 mb4">
-        <Link to="/students" className="stat" style={{textDecoration:'none'}}>
-          <div className="stat-top" style={{background:'linear-gradient(90deg,#1976d2,#42a5f5)'}}></div>
-          <div className="stat-icon"><User className="w-4 h-4 inline-block mr-2" />‍<GraduationCap className="w-4 h-4 inline-block mr-2" /></div>
+        <Link to="/students" className="stat" style={{ textDecoration: 'none' }}>
+          <div className="stat-top" style={{ background: 'linear-gradient(90deg,#1976d2,#42a5f5)' }}></div>
+          <div className="stat-icon"><User className="w-4 h-4 inline-block mr-1" /></div>
           <div className="stat-label">Sinh viên</div>
-          <div className="stat-num">{stats.totalStudents}</div>
-          <div className="stat-foot up">↑ Cập nhật liên tục</div>
+          <div className="stat-num">{stats.totalStudents ?? 0}</div>
+          <div className="stat-foot up">Hồ sơ đang quản lý</div>
         </Link>
-        <Link to="/teachers" className="stat" style={{textDecoration:'none'}}>
-          <div className="stat-top" style={{background:'linear-gradient(90deg,#00897b,#4db6ac)'}}></div>
-          <div className="stat-icon"><User className="w-4 h-4 inline-block mr-2" />‍<School className="w-4 h-4 inline-block mr-2" /></div>
+        <Link to="/teachers" className="stat" style={{ textDecoration: 'none' }}>
+          <div className="stat-top" style={{ background: 'linear-gradient(90deg,#00897b,#4db6ac)' }}></div>
+          <div className="stat-icon"><School className="w-4 h-4 inline-block mr-1" /></div>
           <div className="stat-label">Giảng viên</div>
-          <div className="stat-num">{stats.totalTeachers}</div>
-          <div className="stat-foot">100% hoạt động</div>
-        </Link>
-        <Link to="/classes" className="stat" style={{textDecoration:'none'}}>
-          <div className="stat-top" style={{background:'linear-gradient(90deg,#e65100,#ffb74d)'}}></div>
-          <div className="stat-icon"><GraduationCap className="w-4 h-4 inline-block mr-2" /></div>
-          <div className="stat-label">Lớp học</div>
-          <div className="stat-num">{stats.totalClasses}</div>
+          <div className="stat-num">{stats.totalTeachers ?? 0}</div>
           <div className="stat-foot">Đang hoạt động</div>
         </Link>
-        <Link to="/attendance" className="stat" style={{textDecoration:'none'}}>
-          <div className="stat-top" style={{background:'linear-gradient(90deg,#c62828,#ef5350)'}}></div>
-          <div className="stat-icon"><ClipboardList className="w-4 h-4 inline-block mr-2" /></div>
-          <div className="stat-label">Vắng mặt hôm nay</div>
-          <div className="stat-num">{stats.todayAbsences}</div>
-          <div className="stat-foot down">Ghi nhận trong ngày</div>
+        <Link to="/courses" className="stat" style={{ textDecoration: 'none' }}>
+          <div className="stat-top" style={{ background: 'linear-gradient(90deg,#0284c7,#38bdf8)' }}></div>
+          <div className="stat-icon"><Library className="w-4 h-4 inline-block mr-1" /></div>
+          <div className="stat-label">Môn học</div>
+          <div className="stat-num">{stats.totalCourses ?? 0}</div>
+          <div className="stat-foot">Chương trình đào tạo</div>
         </Link>
-        <Link to="/tuition" className="stat" style={{textDecoration:'none'}}>
-          <div className="stat-top" style={{background:'linear-gradient(90deg,#6a1b9a,#ce93d8)'}}></div>
-          <div className="stat-icon"><DollarSign className="w-4 h-4 inline-block mr-2" /></div>
-          <div className="stat-label">Công nợ học phí</div>
-          <div className="stat-num">{stats.totalTuitionDebt ? stats.totalTuitionDebt.toLocaleString('vi-VN') : 0}đ</div>
-          <div className="stat-foot up">Thống kê toàn khóa</div>
+        <Link to="/classes" className="stat" style={{ textDecoration: 'none' }}>
+          <div className="stat-top" style={{ background: 'linear-gradient(90deg,#e65100,#ffb74d)' }}></div>
+          <div className="stat-icon"><GraduationCap className="w-4 h-4 inline-block mr-1" /></div>
+          <div className="stat-label">Lớp học phần</div>
+          <div className="stat-num">{stats.totalClasses ?? 0}</div>
+          <div className="stat-foot">Đang quản lý</div>
+        </Link>
+        <Link to="/enrollments" className="stat" style={{ textDecoration: 'none' }}>
+          <div className="stat-top" style={{ background: 'linear-gradient(90deg,#6a1b9a,#ce93d8)' }}></div>
+          <div className="stat-icon"><ClipboardList className="w-4 h-4 inline-block mr-1" /></div>
+          <div className="stat-label">Lượt ghi danh</div>
+          <div className="stat-num">{stats.activeEnrollments ?? 0}</div>
+          <div className="stat-foot up">Trạng thái ENROLLED</div>
         </Link>
       </div>
 
-      <div style={{display:'grid', gridTemplateColumns:'1fr 1fr 300px', gap:'16px', marginBottom:'16px'}}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
         <div className="card">
           <div className="card-hd">
             <div>
-              <div className="card-title">Lịch học hôm nay</div>
-              <div className="card-sub">{new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+              <div className="card-title">Cơ sở vật chất &amp; Phòng học</div>
+              <div className="card-sub">Sẵn sàng phục vụ xếp lịch học kỳ</div>
             </div>
-            <Link to="/schedule" className="btn btn-ghost btn-sm" style={{textDecoration:'none'}}>Xem tuần →</Link>
+            <Link to="/branches" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+              Quản lý →
+            </Link>
           </div>
-          <div className="card-body" style={{textAlign:'center', padding:'30px', color:'var(--muted)'}}>
-            <Info className="w-4 h-4 inline-block mr-2" /> Module Lịch học sẽ được tự động đồng bộ dựa trên dữ liệu lớp học
+          <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <DoorOpen size={36} color="#2563eb" />
+            <div>
+              <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--blue)' }}>{stats.totalRooms ?? 0}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)' }}>Phòng học đang hoạt động trong trường</div>
+            </div>
           </div>
         </div>
 
         <div className="card">
           <div className="card-hd">
-            <div className="card-title">Tình trạng lớp học</div>
-            <Link to="/classes" className="btn btn-ghost btn-sm" style={{textDecoration:'none'}}>Chi tiết →</Link>
+            <div className="card-title">Điều hướng nhanh Học vụ</div>
+            <Link to="/classes" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+              Lớp học →
+            </Link>
           </div>
-          <div className="card-body">
-            <div style={{display:'flex', flexDirection:'column', gap:'14px'}}>
-              <div style={{fontSize:'13px', color:'var(--muted)', textAlign:'center', marginTop:'20px'}}>
-                Biểu đồ sẽ tự động cập nhật khi có lớp học được tạo và sinh viên ghi danh.
-              </div>
-            </div>
-            <hr className="divider" style={{marginTop:'30px'}}/>
-            <div style={{display:'flex', gap:'16px', fontSize:'12px'}}>
-              <div style={{textAlign:'center'}}><div style={{fontSize:'20px', fontWeight:800, color:'var(--blue)'}}>{stats.totalClasses}</div><div style={{color:'var(--muted)'}}>Tổng lớp</div></div>
-              <div style={{textAlign:'center'}}><div style={{fontSize:'20px', fontWeight:800, color:'var(--green)'}}>{stats.totalStudents}</div><div style={{color:'var(--muted)'}}>Tổng SV</div></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-hd"><div className="card-title">Hoạt động gần đây</div></div>
-          <div style={{padding:'0 16px', maxHeight:'340px', overflowY:'auto'}}>
-            <div className="feed-item">
-              <div className="feed-dot" style={{background:'#06b6d4'}}></div>
-              <div><div style={{fontSize:'12px'}}>Hệ thống <strong>Learning Management</strong> online</div><div style={{fontSize:'10px', color:'var(--muted)'}}>Hôm nay</div></div>
-            </div>
-            <div className="feed-item">
-              <div className="feed-dot" style={{background:'#22c55e'}}></div>
-              <div><div style={{fontSize:'12px'}}>Kết nối <strong>Database</strong> thành công</div><div style={{fontSize:'10px', color:'var(--muted)'}}>Hôm nay</div></div>
-            </div>
+          <div className="card-body" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link to="/batch-scheduling" className="btn btn-blue btn-sm" style={{ textDecoration: 'none' }}>
+              Xếp lịch tự động
+            </Link>
+            <Link to="/semesters" className="btn btn-ghost btn-sm" style={{ border: '1px solid #cbd5e1', textDecoration: 'none' }}>
+              Năm học &amp; Học kỳ
+            </Link>
+            <Link to="/notifications" className="btn btn-ghost btn-sm" style={{ border: '1px solid #cbd5e1', textDecoration: 'none' }}>
+              Thông báo toàn trường
+            </Link>
           </div>
         </div>
       </div>

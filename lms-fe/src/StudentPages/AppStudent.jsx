@@ -23,6 +23,10 @@ import CourseRegistration from './pages/CourseRegistration/CourseRegistration';
 import StudentDeclaration from './pages/Declaration/StudentDeclaration';
 import StudentLogin from './pages/Login/StudentLogin';
 import PortalProtectedRoute from '../components/PortalProtectedRoute';
+import ClassChat from './pages/ClassChat/ClassChat';
+import ChangePassword from './pages/ChangePassword/ChangePassword';
+import Materials from './pages/Materials/Materials';
+import Surveys from './pages/Surveys/Surveys';
 
 export default function AppStudent({ schoolName }) {
   const basename = schoolName ? `/${schoolName}/student` : '/student';
@@ -54,6 +58,10 @@ export default function AppStudent({ schoolName }) {
           <Route path="payment-processing/:id" element={<PaymentProcessing />} />
           <Route path="online-receipts" element={<OnlineReceipts />} />
           <Route path="student/course-registration" element={<CourseRegistration />} />
+          <Route path="materials" element={<Materials />} />
+          <Route path="chat" element={<ClassChat />} />
+          <Route path="surveys" element={<Surveys />} />
+          <Route path="change-password" element={<ChangePassword />} />
 
           
           <Route path="declaration" element={<StudentDeclaration />} />

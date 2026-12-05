@@ -21,15 +21,15 @@ export const FunctionSection: React.FC<Props> = ({ onFeaturePress }) => {
   const features: FeatureItem[] = [
     { id: '1', label: 'Xem điểm', icon: 'school-outline', color: '#2563EB', bgColor: '#EFF6FF', action: 'grades' },
     { id: '2', label: 'Lịch học', icon: 'calendar-outline', color: '#EA580C', bgColor: '#FFF7ED', action: 'schedule' },
-    { id: '3', label: 'Thành tích', icon: 'trophy-outline', color: '#D97706', bgColor: '#FFFBEB', action: 'achievement' },
-    { id: '4', label: 'CT đào tạo', icon: 'book-outline', color: '#DC2626', bgColor: '#FEF2F2', action: 'curriculum' },
-    { id: '5', label: 'Học phí', icon: 'wallet-outline', color: '#059669', bgColor: '#ECFDF5', action: 'tuition' },
-    { id: '6', label: 'Phiếu thu', icon: 'receipt-outline', color: '#0891B2', bgColor: '#ECFEFF', action: 'receipt' },
+    { id: '3', label: 'Đăng ký HP', icon: 'add-circle-outline', color: '#0284C7', bgColor: '#E0F2FE', action: 'course_registration' },
+    { id: '4', label: 'Nhóm chat lớp', icon: 'chatbubbles-outline', color: '#7C3AED', bgColor: '#F5F3FF', action: 'class_chat' },
+    { id: '5', label: 'Học liệu', icon: 'folder-open-outline', color: '#059669', bgColor: '#ECFDF5', action: 'class_materials' },
+    { id: '6', label: 'CT đào tạo', icon: 'book-outline', color: '#DC2626', bgColor: '#FEF2F2', action: 'curriculum' },
     { id: '7', label: 'TK điểm danh', icon: 'checkbox-outline', color: '#7C3AED', bgColor: '#F5F3FF', action: 'attendance_stats' },
     { id: '8', label: 'Rèn luyện', icon: 'ribbon-outline', color: '#CA8A04', bgColor: '#FEFCE8', action: 'conduct' },
-    { id: '9', label: 'Tin tức', icon: 'newspaper-outline', color: '#3B82F6', bgColor: '#EFF6FF', action: 'news' },
+    { id: '9', label: 'Thông báo', icon: 'notifications-outline', color: '#3B82F6', bgColor: '#EFF6FF', action: 'notifications' },
     { id: '10', label: 'Khảo sát', icon: 'bar-chart-outline', color: '#0D9488', bgColor: '#F0FDFA', action: 'survey' },
-    { id: '11', label: 'Trò chuyện', icon: 'chatbubbles-outline', color: '#4F46E5', bgColor: '#EEF2FF', action: 'chatbot' },
+    { id: '11', label: 'Trợ lý AI', icon: 'sparkles-outline', color: '#4F46E5', bgColor: '#EEF2FF', action: 'chatbot' },
     { id: '12', label: 'Tất cả', icon: 'apps-outline', color: '#475569', bgColor: '#F1F5F9', action: 'all_features' },
   ];
 

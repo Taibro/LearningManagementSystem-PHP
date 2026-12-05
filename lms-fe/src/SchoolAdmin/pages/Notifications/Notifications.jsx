@@ -1,121 +1,97 @@
-import React, { useState, useEffect } from 'react';
-import { Upload } from 'lucide-react';
-import { API_BASE_URL } from '../../../config/apiConfig';
-
+import React, { useState, useEffect, useCallback } from 'react';
+import { Send } from 'lucide-react';
+import {
+  getNotifications,
+  markNotificationRead,
+  broadcastNotification,
+} from '../../schoolAdminApi';
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [toast, setToast] = useState(null);
   const [nModal, setNModal] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const [currentNotif, setCurrentNotif] = useState({
-    userId: '', title: '', body: '', type: 'SYSTEM'
-  });
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
+  const [broadcastForm, setBroadcastForm] = useState({ title: '', message: '' });
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/school-admin/notifications`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data);
-      }
-    } catch (error) {
+      const items = await getNotifications();
+      setNotifications(items);
+    } catch {
       showToast('Lỗi tải danh sách thông báo!', 'error');
     }
-  };
+  }, []);
 
-  const handleSaveNotification = async () => {
-    const payload = {
-      userId: parseInt(currentNotif.userId),
-      title: currentNotif.title,
-      body: currentNotif.body,
-      type: currentNotif.type
-    };
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
 
-    try {
-      const res = await fetch(`${API_BASE_URL}/school-admin/notifications`, {
-        
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('adminToken')}`
-        },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        showToast('Gửi thông báo thành công!');
-        setNModal(false);
-        fetchNotifications();
-      } else {
-        showToast('Lỗi khi gửi thông báo!', 'error');
-      }
-    } catch (err) {
-      showToast('Lỗi kết nối mạng!', 'error');
+  const handleBroadcast = async () => {
+    if (!broadcastForm.title.trim() || !broadcastForm.message.trim()) {
+      showToast('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo!', 'error');
+      return;
     }
-  };
 
-  const handleDelete = async (id) => {
+    setSending(true);
     try {
-      await fetch(`${API_BASE_URL}/school-admin/notifications/${id}`, {
-        
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` }
+      const res = await broadcastNotification({
+        title: broadcastForm.title.trim(),
+        message: broadcastForm.message.trim(),
       });
-      showToast('Đã xóa thông báo!');
+      showToast(`Đã gửi thông báo toàn trường tới ${res?.recipientCount ?? 0} tài khoản!`);
+      setBroadcastForm({ title: '', message: '' });
+      setNModal(false);
       fetchNotifications();
     } catch (err) {
-      showToast('Lỗi xóa!', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi phát thông báo toàn trường!', 'error');
+    } finally {
+      setSending(false);
     }
   };
 
   const handleMarkRead = async (id) => {
     try {
-      await fetch(`${API_BASE_URL}/school-admin/notifications/${id}/read`, {
-        
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('adminToken')}` }
-      });
+      await markNotificationRead(id);
       fetchNotifications();
-    } catch { /* ignore */ }
-  };
-
-  const renderTypeBadge = (type) => {
-    if (type === 'SCHEDULE_CHANGE') return <span className="badge b-amber">LỊCH HỌC</span>;
-    if (type === 'GRADE') return <span className="badge b-green">ĐIỂM SỐ</span>;
-    if (type === 'ENROLLMENT') return <span className="badge b-blue">GHI DANH</span>;
-    if (type === 'SYSTEM') return <span className="badge b-gray">HỆ THỐNG</span>;
-    if (type === 'REMINDER') return <span className="badge b-purple">NHẮC NHỞ</span>;
-    return <span className="badge b-gray">{type}</span>;
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
     <div className="page" style={{ position: 'relative' }}>
-
       {toast && (
-        <div style={{
-          position: 'fixed', top: '20px', right: '20px', zIndex: 9999,
-          padding: '12px 20px', borderRadius: '4px', color: '#fff',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          background: toast.type === 'success' ? '#4caf50' : '#f44336'
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            zIndex: 9999,
+            padding: '12px 20px',
+            borderRadius: '4px',
+            color: '#fff',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            background: toast.type === 'success' ? '#4caf50' : '#f44336',
+          }}
+        >
           {toast.msg}
         </div>
       )}
 
       <div className="ph">
-        <div><div className="ph-title">Quản lý Thông báo</div></div>
-        <button className="btn btn-blue" onClick={() => setNModal(true)}>📢 Gửi thông báo</button>
+        <div>
+          <div className="ph-title">Thông báo toàn trường</div>
+          <div className="ph-sub">Phát thông báo đẩy &amp; real-time đến toàn bộ người dùng đang hoạt động</div>
+        </div>
+        <button className="btn btn-blue" onClick={() => setNModal(true)}>
+          Gửi thông báo toàn trường
+        </button>
       </div>
 
       <div className="card">
@@ -123,35 +99,39 @@ export default function Notifications() {
           <thead>
             <tr>
               <th>#</th>
-              <th>Người nhận</th>
               <th>Tiêu đề</th>
+              <th>Nội dung</th>
               <th>Loại</th>
-              <th>Đã đọc</th>
+              <th>Trạng thái</th>
               <th>Thời gian</th>
-              <th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {notifications.map((n, idx) => (
               <tr key={n.id} style={{ background: !n.isRead ? '#f8fafc' : 'transparent' }}>
-                <td style={{color:'var(--muted)'}}>{idx + 1}</td>
-                <td>{n.userName || `User ID: ${n.userId}`}</td>
-                <td style={{fontWeight:600}}>{n.title}</td>
-                <td>{renderTypeBadge(n.type)}</td>
+                <td style={{ color: 'var(--muted)' }}>{idx + 1}</td>
+                <td style={{ fontWeight: 600 }}>{n.title}</td>
+                <td style={{ fontSize: 12, color: 'var(--muted)' }}>{n.message || n.body}</td>
+                <td><span className="badge b-blue">{n.type}</span></td>
                 <td>
-                  {n.isRead 
-                    ? <span className="badge b-green">Đã đọc</span> 
-                    : <span className="badge b-red" style={{cursor:'pointer'}} onClick={() => handleMarkRead(n.id)}>Chưa đọc (click)</span>}
+                  {n.isRead ? (
+                    <span className="badge b-green">Đã đọc</span>
+                  ) : (
+                    <span className="badge b-red" style={{ cursor: 'pointer' }} onClick={() => handleMarkRead(n.id)}>
+                      Chưa đọc (click)
+                    </span>
+                  )}
                 </td>
-                <td style={{fontSize:'11px', color:'var(--muted)'}}>
-                  {new Date(n.createdAt).toLocaleString('vi-VN')}
-                </td>
-                <td>
-                  <button className="btn btn-danger btn-xs" onClick={() => handleDelete(n.id)}>Xóa</button>
+                <td style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                  {n.createdAt ? new Date(n.createdAt).toLocaleString('vi-VN') : '—'}
                 </td>
               </tr>
             ))}
-            {notifications.length === 0 && <tr><td colSpan="7" style={{textAlign:'center'}}>Chưa có thông báo nào</td></tr>}
+            {notifications.length === 0 && (
+              <tr>
+                <td colSpan="6" style={{ textAlign: 'center' }}>Chưa có thông báo nào</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -159,36 +139,36 @@ export default function Notifications() {
       {nModal && (
         <div className="ov open">
           <div className="modal">
-            <div className="modal-hd"><span className="modal-title">📢 Gửi Thông báo</span><button className="close-btn" onClick={() => setNModal(false)}>×</button></div>
+            <div className="modal-hd">
+              <span className="modal-title">Phát thông báo toàn trường</span>
+              <button className="close-btn" onClick={() => setNModal(false)}>×</button>
+            </div>
             <div className="modal-body">
-              <div className="grid2">
-                <div className="fg">
-                  <label className="fl">ID Người nhận</label>
-                  <input type="number" className="fc" value={currentNotif.userId} onChange={e => setCurrentNotif({...currentNotif, userId: e.target.value})} placeholder="Nhập ID User" />
-                </div>
-                <div className="fg">
-                  <label className="fl">Loại thông báo</label>
-                  <select className="fc" value={currentNotif.type} onChange={e => setCurrentNotif({...currentNotif, type: e.target.value})}>
-                    <option value="SCHEDULE_CHANGE">Thay đổi lịch</option>
-                    <option value="GRADE">Điểm số</option>
-                    <option value="ENROLLMENT">Đăng ký học</option>
-                    <option value="SYSTEM">Hệ thống</option>
-                    <option value="REMINDER">Nhắc nhở</option>
-                  </select>
-                </div>
+              <div className="fg">
+                <label className="fl">Tiêu đề (*)</label>
+                <input
+                  className="fc"
+                  value={broadcastForm.title}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, title: e.target.value })}
+                  placeholder="VD: Thông báo kế hoạch nghỉ lễ / lịch thi cuối kỳ"
+                />
               </div>
               <div className="fg">
-                <label className="fl">Tiêu đề</label>
-                <input className="fc" value={currentNotif.title} onChange={e => setCurrentNotif({...currentNotif, title: e.target.value})} placeholder="VD: Lịch học ngày 25/04 thay đổi" />
-              </div>
-              <div className="fg">
-                <label className="fl">Nội dung</label>
-                <textarea className="fc" rows="4" value={currentNotif.body} onChange={e => setCurrentNotif({...currentNotif, body: e.target.value})} placeholder="Nội dung chi tiết của thông báo..."></textarea>
+                <label className="fl">Nội dung (*)</label>
+                <textarea
+                  className="fc"
+                  rows="4"
+                  value={broadcastForm.message}
+                  onChange={(e) => setBroadcastForm({ ...broadcastForm, message: e.target.value })}
+                  placeholder="Nội dung chi tiết gửi tới giảng viên và sinh viên..."
+                />
               </div>
             </div>
             <div className="modal-ft">
               <button className="btn btn-ghost" onClick={() => setNModal(false)}>Hủy</button>
-              <button className="btn btn-blue" onClick={handleSaveNotification}><Upload className="w-4 h-4 inline-block mr-2" /> Gửi ngay</button>
+              <button className="btn btn-blue" onClick={handleBroadcast} disabled={sending}>
+                <Send className="w-4 h-4 inline-block mr-2" /> {sending ? 'Đang gửi...' : 'Phát thông báo'}
+              </button>
             </div>
           </div>
         </div>

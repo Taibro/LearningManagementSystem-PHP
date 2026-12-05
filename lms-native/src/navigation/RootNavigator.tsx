@@ -25,7 +25,13 @@ import {
   AllFeaturesScreen,
   AttendanceStatsScreen,
   AchievementScreen,
+  ChatListScreen,
+  ChatRoomScreen,
+  NotificationsScreen,
+  CourseRegistrationScreen,
+  ClassMaterialsScreen,
 } from '../screens/student';
+import { ClassChatConversation } from '../types/student.types';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -37,12 +43,17 @@ export type RootStackParamList = {
   student_info: undefined;
   conduct: undefined;
   news: undefined;
+  notifications: undefined;
   survey: undefined;
   chatbot: undefined;
   change_password: undefined;
   all_features: undefined;
   attendance_stats: undefined;
   achievement: undefined;
+  course_registration: undefined;
+  class_materials: undefined;
+  class_chat: undefined;
+  class_chat_room: { conversation: ClassChatConversation };
 };
 
 export type MainTabParamList = {
@@ -224,6 +235,33 @@ export const RootNavigator: React.FC = () => {
             </Stack.Screen>
             <Stack.Screen name="achievement">
               {({ navigation }) => <AchievementScreen onBack={() => navigation.goBack()} />}
+            </Stack.Screen>
+            <Stack.Screen name="notifications">
+              {({ navigation }) => <NotificationsScreen onBack={() => navigation.goBack()} />}
+            </Stack.Screen>
+            <Stack.Screen name="course_registration">
+              {({ navigation }) => <CourseRegistrationScreen onBack={() => navigation.goBack()} />}
+            </Stack.Screen>
+            <Stack.Screen name="class_materials">
+              {({ navigation }) => <ClassMaterialsScreen onBack={() => navigation.goBack()} />}
+            </Stack.Screen>
+            <Stack.Screen name="class_chat">
+              {({ navigation }) => (
+                <ChatListScreen
+                  onBack={() => navigation.goBack()}
+                  onSelectConversation={(conversation) =>
+                    navigation.navigate('class_chat_room', { conversation })
+                  }
+                />
+              )}
+            </Stack.Screen>
+            <Stack.Screen name="class_chat_room">
+              {({ route, navigation }) => (
+                <ChatRoomScreen
+                  conversation={route.params.conversation}
+                  onBack={() => navigation.goBack()}
+                />
+              )}
             </Stack.Screen>
           </>
         )}

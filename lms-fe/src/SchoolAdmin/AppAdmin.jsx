@@ -23,6 +23,7 @@ import Tuition from './pages/Tuition/Tuition';
 import Payments from './pages/Payments/Payments';
 import Notifications from './pages/Notifications/Notifications';
 import Settings from './pages/Settings/Settings';
+import BatchScheduling from './pages/BatchScheduling/BatchScheduling';
 import PortalProtectedRoute from '../components/PortalProtectedRoute';
 
 export default function AppAdmin({ schoolName, roleName }) {
@@ -44,6 +45,7 @@ export default function AppAdmin({ schoolName, roleName }) {
           <Route path="semesters" element={<Semesters />} />
           <Route path="courses" element={<Courses />} />
           <Route path="classes" element={<Classes />} />
+          <Route path="batch-scheduling" element={<BatchScheduling />} />
           <Route path="schedule" element={<Schedule />} />
           <Route path="exceptions" element={<Exceptions />} />
           <Route path="teachers" element={<Teachers />} />

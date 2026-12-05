@@ -97,7 +97,7 @@ export default function Topbar() {
               <Link to="/student-info" style={{display: 'block', padding: '12px 16px', color: '#475569', textDecoration: 'none', borderBottom: '1px solid #f1f5f9', fontSize: '13px'}} onClick={() => setShowDropdown(false)}>
                 Thông tin cá nhân
               </Link>
-              <Link to="/student-info" style={{display: 'block', padding: '12px 16px', color: '#475569', textDecoration: 'none', borderBottom: '1px solid #f1f5f9', fontSize: '13px'}} onClick={() => setShowDropdown(false)}>
+              <Link to="/change-password" style={{display: 'block', padding: '12px 16px', color: '#475569', textDecoration: 'none', borderBottom: '1px solid #f1f5f9', fontSize: '13px'}} onClick={() => setShowDropdown(false)}>
                 Đổi mật khẩu
               </Link>
               <div 

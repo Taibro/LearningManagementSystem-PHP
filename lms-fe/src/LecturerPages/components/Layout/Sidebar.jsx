@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import SimpleBar from 'simplebar-react';
-import { BarChart, Users, CalendarDays, FileText, Settings, User, DollarSign, FolderOpen, Check, ChevronDown, LineChart, Calendar, StopCircle, RefreshCw, MessageSquare, LayoutDashboard, Star } from 'lucide-react';
+import { BarChart, CalendarDays, FileText, Settings, User, DollarSign, FolderOpen, Check, ChevronDown, LineChart, Calendar, MessageSquare, LayoutDashboard, Star } from 'lucide-react';
 
 const Sidebar = () => {
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(true);
@@ -76,11 +76,6 @@ const Sidebar = () => {
         <NavLink to="/weekly-schedule" className={navClass}><Calendar className="w-4 h-4 inline-block mr-2" /> Lịch theo tuần</NavLink>
         <NavLink to="/statistics" className={navClass}><CalendarDays className="w-4 h-4 inline-block mr-2" /> Thống kê giảng dạy</NavLink>
         <NavLink to="/survey" className={navClass}><Star className="w-4 h-4 inline-block mr-2" /> Đánh giá từ SV</NavLink>
-
-        <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">ĐỀ XUẤT</div>
-        <NavLink to="/stop-teaching" className={navClass}><StopCircle className="w-4 h-4 inline-block mr-2" /> Tạm ngừng dạy</NavLink>
-        <NavLink to="/makeup-teaching" className={navClass}><RefreshCw className="w-4 h-4 inline-block mr-2" /> Dạy bù</NavLink>
-        <NavLink to="/substitute-teaching" className={navClass}><Users className="w-4 h-4 inline-block mr-2" /> Dạy thay</NavLink>
 
         <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">HỆ THỐNG</div>
         <NavLink to="/settings" className={navClass}><Settings className="w-4 h-4 inline-block mr-2" /> Cài đặt hệ thống</NavLink>

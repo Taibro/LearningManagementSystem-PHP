@@ -16,6 +16,513 @@
         }
     ],
     "paths": {
+        "/api/{version}/semesters": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List semesters",
+                "operationId": "listSemesters",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Semesters retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create semester",
+                "operationId": "createSemester",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Semester created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/courses": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List courses",
+                "operationId": "listCourses",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Courses retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create course",
+                "operationId": "createCourse",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Course created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/branches": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List branches",
+                "operationId": "listBranches",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Branches retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create branch",
+                "operationId": "createBranch",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Branch created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/rooms": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List rooms",
+                "operationId": "listRooms",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rooms retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create room",
+                "operationId": "createRoom",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Room created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/teachers": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List teachers",
+                "operationId": "listTeachers",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Teachers retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes": {
+            "get": {
+                "tags": [
+                    "Academic Catalog"
+                ],
+                "summary": "List classes",
+                "operationId": "listClasses",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Classes retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Classes"
+                ],
+                "summary": "Create an academic course class with fallback auto teacher assignment and auto-scheduling",
+                "description": "Creates a new course class using public UUID identifiers exclusively, optionally assigns a lecturer automatically using Weighted Min-Load Greedy scoring, and generates conflict-free schedules.",
+                "operationId": "createAcademicClass",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateClassRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Class created and scheduled successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CreatedClassResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires SCHOOL_ADMIN or SAAS_ADMIN role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Semester, course, teacher, or branch UUID not found in tenant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error, overloaded teachers, duplicate code, or no conflict-free slot available",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes/{classId}/cancel": {
+            "post": {
+                "tags": [
+                    "Classes"
+                ],
+                "summary": "Cancel an academic class",
+                "operationId": "cancelClass",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class cancelled"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/course-registrations/enrolled": {
+            "get": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "List enrolled course registrations for student",
+                "operationId": "listEnrolledCourseRegistrations",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Enrolled classes retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/schedules/progress": {
+            "get": {
+                "tags": [
+                    "Schedules"
+                ],
+                "summary": "Get schedule progress",
+                "operationId": "getScheduleProgress",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schedule progress retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/schedules/next-class": {
+            "get": {
+                "tags": [
+                    "Schedules"
+                ],
+                "summary": "Get next upcoming class session",
+                "operationId": "getNextClass",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Next class retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/attendance/schedules/{scheduleId}/qr-session": {
             "post": {
                 "tags": [
@@ -300,19 +807,93 @@
                 ]
             }
         },
-        "/api/{version}/classes": {
-            "post": {
+        "/api/{version}/attendance/schedules/{scheduleId}/records": {
+            "get": {
                 "tags": [
-                    "Classes"
+                    "Attendance"
                 ],
-                "summary": "Create an academic course class with fallback auto teacher assignment and auto-scheduling",
-                "description": "Creates a new course class using public UUID identifiers exclusively, optionally assigns a lecturer automatically using Weighted Min-Load Greedy scoring, and generates conflict-free schedules.",
-                "operationId": "createAcademicClass",
+                "summary": "Get attendance records for a schedule session",
+                "operationId": "getAttendanceRecords",
                 "parameters": [
                     {
                         "name": "version",
                         "in": "path",
-                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "scheduleId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attendance records retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/attendance/schedules/{scheduleId}/records/bulk": {
+            "put": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Bulk update attendance records for a schedule session",
+                "operationId": "bulkUpsertAttendanceRecords",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "scheduleId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attendance records updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/attendance/summary": {
+            "get": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Get student attendance summary",
+                "operationId": "getAttendanceSummary",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -320,66 +901,241 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/CreateClassRequestDto"
-                            }
-                        }
+                "responses": {
+                    "200": {
+                        "description": "Attendance summary retrieved"
                     }
                 },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes/{classId}/grades": {
+            "get": {
+                "tags": [
+                    "Class Grades"
+                ],
+                "summary": "Get grades for a class",
+                "operationId": "listClassGrades",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class grades retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Class Grades"
+                ],
+                "summary": "Bulk update grades for a class",
+                "operationId": "bulkUpdateClassGrades",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class grades updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes/{classId}/grades/lock": {
+            "post": {
+                "tags": [
+                    "Class Grades"
+                ],
+                "summary": "Lock grades for a class",
+                "operationId": "lockClassGrades",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class grades locked"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes/{classId}/materials": {
+            "get": {
+                "tags": [
+                    "Class Materials"
+                ],
+                "summary": "List materials for a class",
+                "operationId": "listClassMaterials",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class materials retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Class Materials"
+                ],
+                "summary": "Attach a material to a class",
+                "operationId": "createClassMaterial",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "201": {
-                        "description": "Class created and scheduled successfully",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/CreatedClassResponseDto"
-                                }
-                            }
+                        "description": "Class material created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/classes/{classId}/materials/{materialId}": {
+            "delete": {
+                "tags": [
+                    "Class Materials"
+                ],
+                "summary": "Delete a class material",
+                "operationId": "deleteClassMaterial",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
                         }
                     },
-                    "401": {
-                        "description": "Unauthenticated",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponseDto"
-                                }
-                            }
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
                         }
                     },
-                    "403": {
-                        "description": "Forbidden (requires SCHOOL_ADMIN or SAAS_ADMIN role)",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponseDto"
-                                }
-                            }
+                    {
+                        "name": "materialId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
                         }
-                    },
-                    "404": {
-                        "description": "Semester, course, teacher, or branch UUID not found in tenant",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponseDto"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "Validation error, overloaded teachers, duplicate code, or no conflict-free slot available",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponseDto"
-                                }
-                            }
-                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class material deleted"
                     }
                 },
                 "security": [
@@ -673,6 +1429,342 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/evaluations": {
+            "get": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "summary": "List classes available for student evaluation",
+                "operationId": "listEvaluations",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Evaluations retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "summary": "Submit a course/lecturer evaluation",
+                "operationId": "submitEvaluation",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Evaluation submitted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/lecturer/evaluations/dashboard": {
+            "get": {
+                "tags": [
+                    "Evaluations"
+                ],
+                "summary": "Get evaluation dashboard for lecturer",
+                "operationId": "getLecturerEvaluationDashboard",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Evaluation dashboard retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/overview": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student academic overview",
+                "operationId": "getStudentAcademicOverview",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Overview retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/grades": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student grades",
+                "operationId": "getStudentGrades",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Grades retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/conduct": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student conduct scores",
+                "operationId": "getStudentConduct",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Conduct scores retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/scholarships": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student scholarships",
+                "operationId": "getStudentScholarships",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Scholarships retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/achievements": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student achievements",
+                "operationId": "getStudentAchievements",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Achievements retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic/curriculum": {
+            "get": {
+                "tags": [
+                    "Student Academic"
+                ],
+                "summary": "Get student curriculum",
+                "operationId": "getStudentCurriculum",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Curriculum retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/course-registrations/waitlist": {
+            "post": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "Join waitlist for a full class",
+                "operationId": "joinCourseWaitlist",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Joined waitlist"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/course-registrations/waitlist/{classId}": {
+            "delete": {
+                "tags": [
+                    "Course Registrations"
+                ],
+                "summary": "Leave waitlist for a class",
+                "operationId": "leaveCourseWaitlist",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "classId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Left waitlist"
                     }
                 },
                 "security": [
@@ -1253,6 +2345,406 @@
                 ]
             }
         },
+        "/api/{version}/chat/conversations": {
+            "get": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "List class group chat conversations for the authenticated user",
+                "operationId": "listClassChatConversations",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Conversations retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/conversations/{conversationId}/messages": {
+            "get": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Get messages in a class chat conversation",
+                "operationId": "listClassChatMessages",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "beforeId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "afterId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 30
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Messages retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Send a message to a class chat conversation",
+                "operationId": "sendClassChatMessage",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "content": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "messageType": {
+                                        "type": "string",
+                                        "default": "TEXT"
+                                    },
+                                    "attachmentIds": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Message sent"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/conversations/{conversationId}/read": {
+            "post": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Mark messages in a class chat conversation as read",
+                "operationId": "markClassChatRead",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Marked as read"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/conversations/{conversationId}/mute": {
+            "patch": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Mute or unmute a class chat conversation",
+                "operationId": "toggleClassChatMute",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mute status updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/conversations/{conversationId}/attachments/presign": {
+            "post": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Generate a presigned R2 upload URL for a chat attachment",
+                "operationId": "presignClassChatAttachment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Presigned upload URL generated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/conversations/{conversationId}/attachments/{fileId}/confirm": {
+            "post": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Confirm an uploaded R2 chat attachment",
+                "operationId": "confirmClassChatAttachment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "conversationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "fileId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attachment confirmed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/attachments/{fileId}/download": {
+            "get": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Get a presigned R2 download URL for a chat attachment",
+                "operationId": "downloadClassChatAttachment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "fileId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Download URL generated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/chat/messages/{messageId}": {
+            "delete": {
+                "tags": [
+                    "Class Chat"
+                ],
+                "summary": "Delete a chat message",
+                "operationId": "deleteClassChatMessage",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "messageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Message deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/health": {
             "get": {
                 "tags": [
@@ -1294,6 +2786,1498 @@
                         }
                     }
                 }
+            }
+        },
+        "/api/{version}/lecturer/profile": {
+            "get": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "Get lecturer profile",
+                "operationId": "getLecturerProfile",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Profile retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "Update lecturer profile",
+                "operationId": "updateLecturerProfile",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Profile updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/lecturer/dashboard/stats": {
+            "get": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "Get lecturer dashboard statistics",
+                "operationId": "getLecturerDashboardStats",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stats retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/lecturer/declarations": {
+            "get": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "List lecturer teaching declarations",
+                "operationId": "listLecturerDeclarations",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Declarations retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "Create a lecturer teaching declaration",
+                "operationId": "createLecturerDeclaration",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Declaration created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/lecturer/salaries": {
+            "get": {
+                "tags": [
+                    "Lecturer Portal"
+                ],
+                "summary": "List lecturer salary sheets",
+                "operationId": "listLecturerSalaries",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Salaries retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/notifications": {
+            "get": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "List notifications for the authenticated user",
+                "operationId": "listNotifications",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "perPage",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    },
+                    {
+                        "name": "unreadOnly",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Notifications retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/notifications/{notificationId}/read": {
+            "patch": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Mark a notification as read",
+                "operationId": "markNotificationRead",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "notificationId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Notification marked as read"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/notifications/read-all": {
+            "patch": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Mark all notifications as read",
+                "operationId": "markAllNotificationsRead",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "All notifications marked as read"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/notifications/devices": {
+            "post": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Register a push notification device",
+                "operationId": "registerNotificationDevice",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Device registered"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/notifications/devices/{deviceId}": {
+            "delete": {
+                "tags": [
+                    "Notifications"
+                ],
+                "summary": "Unregister a push notification device",
+                "operationId": "unregisterNotificationDevice",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Device unregistered"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/semesters/{semesterId}/timetable/batch-generate": {
+            "post": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "Trigger batch timetable generation for a semester",
+                "operationId": "generateBatchTimetable",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "semesterId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Batch timetable job queued"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/timetable-jobs/{jobId}": {
+            "get": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "Get batch timetable job status",
+                "operationId": "getBatchTimetableJob",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Job status retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "Discard a batch timetable job",
+                "operationId": "discardBatchTimetableJob",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Job discarded"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/timetable-jobs/{jobId}/drafts": {
+            "get": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "List draft items for a batch timetable job",
+                "operationId": "listBatchTimetableDrafts",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Draft items retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/timetable-jobs/{jobId}/drafts/{itemId}": {
+            "put": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "Update a draft item in a batch timetable job",
+                "operationId": "updateBatchTimetableDraftItem",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "itemId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Draft item updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/timetable-jobs/{jobId}/publish": {
+            "post": {
+                "tags": [
+                    "Batch Timetable"
+                ],
+                "summary": "Publish a batch timetable job",
+                "operationId": "publishBatchTimetableJob",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Timetable published"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/dashboard/stats": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Get school admin dashboard statistics",
+                "operationId": "getSchoolAdminDashboardStats",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stats retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/departments": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List departments",
+                "operationId": "listDepartments",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Departments retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create department",
+                "operationId": "createDepartment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Department created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/departments/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update department",
+                "operationId": "updateDepartment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Department updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete department",
+                "operationId": "deleteDepartment",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Department deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/branches": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List branches",
+                "operationId": "listAdminBranches",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Branches retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/branches/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update branch",
+                "operationId": "updateBranch",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Branch updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete branch",
+                "operationId": "deleteBranch",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Branch deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/rooms": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List rooms",
+                "operationId": "listAdminRooms",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rooms retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/rooms/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update room",
+                "operationId": "updateRoom",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete room",
+                "operationId": "deleteRoom",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic-years": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List academic years",
+                "operationId": "listAcademicYears",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Academic years retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Create academic year",
+                "operationId": "createAcademicYear",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Academic year created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/academic-years/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update academic year",
+                "operationId": "updateAcademicYear",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Academic year updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete academic year",
+                "operationId": "deleteAcademicYear",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Academic year deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/semesters": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List semesters",
+                "operationId": "listAdminSemesters",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Semesters retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/semesters/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update semester",
+                "operationId": "updateSemester",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Semester updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete semester",
+                "operationId": "deleteSemester",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Semester deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/courses": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List courses",
+                "operationId": "listAdminCourses",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Courses retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/courses/{id}": {
+            "put": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Update course",
+                "operationId": "updateCourse",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Course updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Delete course",
+                "operationId": "deleteCourse",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Course deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/users": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List school users",
+                "operationId": "listUsers",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Users retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/users/{id}/status": {
+            "patch": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Activate or deactivate a user",
+                "operationId": "updateUserStatus",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User status updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/students": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List students",
+                "operationId": "listStudents",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Students retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/teachers": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List teachers",
+                "operationId": "listAdminTeachers",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Teachers retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/enrollments": {
+            "get": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "List enrollments",
+                "operationId": "listEnrollments",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Enrollments retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/school-admin/notifications/broadcast": {
+            "post": {
+                "tags": [
+                    "School Admin"
+                ],
+                "summary": "Broadcast notification to school users",
+                "operationId": "broadcastSchoolNotification",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Broadcast queued"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
         "/api/{version}/uploads/presign": {
@@ -3594,8 +6578,20 @@
     },
     "tags": [
         {
+            "name": "Academic Catalog",
+            "description": "API endpoints for semesters, courses, branches, rooms, teachers, classes, and schedule progress"
+        },
+        {
             "name": "Attendance",
             "description": "API endpoints for rotating dynamic QR attendance sessions and student check-in"
+        },
+        {
+            "name": "Class Grades",
+            "description": "API endpoints for class gradebook management"
+        },
+        {
+            "name": "Class Materials",
+            "description": "API endpoints for class learning materials"
         },
         {
             "name": "Classes",
@@ -3606,6 +6602,14 @@
             "description": "API endpoints for student course registration with Redis + PostgreSQL concurrency protection"
         },
         {
+            "name": "Evaluations",
+            "description": "API endpoints for course and lecturer evaluations"
+        },
+        {
+            "name": "Student Academic",
+            "description": "API endpoints for student academic overview, grades, conduct, scholarships, achievements, and curriculum"
+        },
+        {
             "name": "Schedules",
             "description": "API endpoints for weekly study and teaching schedule projection"
         },
@@ -3614,8 +6618,28 @@
             "description": "API endpoints for authentication and user sessions"
         },
         {
+            "name": "Class Chat",
+            "description": "API endpoints for class group chat conversations, messages, and R2 attachments"
+        },
+        {
             "name": "System",
             "description": "System monitoring and health check endpoints"
+        },
+        {
+            "name": "Lecturer Portal",
+            "description": "API endpoints for lecturer profile, dashboard, declarations, and salaries"
+        },
+        {
+            "name": "Notifications",
+            "description": "API endpoints for user notifications and push devices"
+        },
+        {
+            "name": "Batch Timetable",
+            "description": "API endpoints for batch timetable generation, drafts, and publishing"
+        },
+        {
+            "name": "School Admin",
+            "description": "API endpoints for school administration (departments, branches, rooms, academic years, semesters, courses, users, notifications)"
         },
         {
             "name": "File Uploads",

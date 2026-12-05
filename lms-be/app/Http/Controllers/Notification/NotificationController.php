@@ -8,9 +8,24 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Notifications', description: 'API endpoints for user notifications and push devices')]
 class NotificationController extends Controller
 {
+    #[OA\Get(
+        path: self::API_PREFIX . '/notifications',
+        operationId: 'listNotifications',
+        tags: ['Notifications'],
+        summary: 'List notifications for the authenticated user',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'perPage', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 20)),
+            new OA\Parameter(name: 'unreadOnly', in: 'query', required: false, schema: new OA\Schema(type: 'boolean', default: false)),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Notifications retrieved')]
+    )]
     public function index(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -59,6 +74,18 @@ class NotificationController extends Controller
         ]);
     }
 
+    #[OA\Patch(
+        path: self::API_PREFIX . '/notifications/{notificationId}/read',
+        operationId: 'markNotificationRead',
+        tags: ['Notifications'],
+        summary: 'Mark a notification as read',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'notificationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Notification marked as read')]
+    )]
     public function markAsRead(Request $request, string $version, string $notificationId): JsonResponse
     {
         /** @var User $user */
@@ -90,6 +117,17 @@ class NotificationController extends Controller
         ]);
     }
 
+    #[OA\Patch(
+        path: self::API_PREFIX . '/notifications/read-all',
+        operationId: 'markAllNotificationsRead',
+        tags: ['Notifications'],
+        summary: 'Mark all notifications as read',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'All notifications marked as read')]
+    )]
     public function markAllAsRead(Request $request): JsonResponse
     {
         /** @var User $user */

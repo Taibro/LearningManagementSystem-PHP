@@ -12,9 +12,12 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Evaluations', description: 'API endpoints for course and lecturer evaluations')]
 final class EvaluationController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/evaluations', operationId: 'listEvaluations', tags: ['Evaluations'], summary: 'List classes available for student evaluation', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Evaluations retrieved')])]
     public function index(Request $request): JsonResponse
     {
         /** @var User $actor */
@@ -49,6 +52,7 @@ final class EvaluationController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/evaluations', operationId: 'submitEvaluation', tags: ['Evaluations'], summary: 'Submit a course/lecturer evaluation', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 201, description: 'Evaluation submitted')])]
     public function store(Request $request): JsonResponse
     {
         /** @var User $actor */
@@ -120,6 +124,7 @@ final class EvaluationController extends Controller
         ], 201);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/lecturer/evaluations/dashboard', operationId: 'getLecturerEvaluationDashboard', tags: ['Evaluations'], summary: 'Get evaluation dashboard for lecturer', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Evaluation dashboard retrieved')])]
     public function lecturerDashboard(Request $request): JsonResponse
     {
         /** @var User $actor */

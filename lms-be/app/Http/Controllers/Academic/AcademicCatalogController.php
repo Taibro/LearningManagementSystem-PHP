@@ -21,9 +21,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Academic Catalog', description: 'API endpoints for semesters, courses, branches, rooms, teachers, classes, and schedule progress')]
 final class AcademicCatalogController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/semesters', operationId: 'listSemesters', tags: ['Academic Catalog'], summary: 'List semesters', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Semesters retrieved')])]
     public function semesters(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -47,6 +50,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/courses', operationId: 'listCourses', tags: ['Academic Catalog'], summary: 'List courses', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Courses retrieved')])]
     public function courses(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -88,6 +92,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/branches', operationId: 'listBranches', tags: ['Academic Catalog'], summary: 'List branches', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Branches retrieved')])]
     public function branches(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -110,6 +115,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/rooms', operationId: 'listRooms', tags: ['Academic Catalog'], summary: 'List rooms', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Rooms retrieved')])]
     public function rooms(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -157,6 +163,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/teachers', operationId: 'listTeachers', tags: ['Academic Catalog'], summary: 'List teachers', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Teachers retrieved')])]
     public function teachers(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -195,6 +202,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/classes', operationId: 'listClasses', tags: ['Academic Catalog'], summary: 'List classes', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Classes retrieved')])]
     public function classes(Request $request): JsonResponse
     {
         $schoolId = $this->resolveSchoolId($request);
@@ -256,6 +264,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/classes/{classId}/cancel', operationId: 'cancelClass', tags: ['Classes'], summary: 'Cancel an academic class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class cancelled')])]
     public function cancelClass(
         Request $request,
         string $version,
@@ -341,6 +350,7 @@ final class AcademicCatalogController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/course-registrations/enrolled', operationId: 'listEnrolledCourseRegistrations', tags: ['Course Registrations'], summary: 'List enrolled course registrations for student', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Enrolled classes retrieved')])]
     public function enrolledRegistrations(Request $request): JsonResponse
     {
         /** @var User $actor */
@@ -397,6 +407,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/schedules/progress', operationId: 'getScheduleProgress', tags: ['Schedules'], summary: 'Get schedule progress', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Schedule progress retrieved')])]
     public function scheduleProgress(Request $request): JsonResponse
     {
         /** @var User $actor */
@@ -472,6 +483,7 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/schedules/next-class', operationId: 'getNextClass', tags: ['Schedules'], summary: 'Get next upcoming class session', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Next class retrieved')])]
     public function nextClass(Request $request): JsonResponse
     {
         /** @var User $actor */

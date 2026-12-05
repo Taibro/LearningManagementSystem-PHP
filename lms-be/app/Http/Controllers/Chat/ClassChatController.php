@@ -12,13 +12,27 @@ use App\Models\User;
 use App\Services\Chat\ClassChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Class Chat', description: 'API endpoints for class group chat conversations, messages, and R2 attachments')]
 final class ClassChatController extends Controller
 {
     public function __construct(
         private readonly ClassChatService $chatService,
     ) {}
 
+    #[OA\Get(
+        path: self::API_PREFIX . '/chat/conversations',
+        operationId: 'listClassChatConversations',
+        tags: ['Class Chat'],
+        summary: 'List class group chat conversations for the authenticated user',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'limit', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 50)),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Conversations retrieved')]
+    )]
     public function conversations(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -31,6 +45,21 @@ final class ClassChatController extends Controller
         ]);
     }
 
+    #[OA\Get(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/messages',
+        operationId: 'listClassChatMessages',
+        tags: ['Class Chat'],
+        summary: 'Get messages in a class chat conversation',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'beforeId', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'afterId', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'limit', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 30)),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Messages retrieved')]
+    )]
     public function messages(Request $request, string $version, string $conversationId): JsonResponse
     {
         /** @var User $user */
@@ -56,6 +85,28 @@ final class ClassChatController extends Controller
         ]);
     }
 
+    #[OA\Post(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/messages',
+        operationId: 'sendClassChatMessage',
+        tags: ['Class Chat'],
+        summary: 'Send a message to a class chat conversation',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'content', type: 'string', nullable: true),
+                    new OA\Property(property: 'messageType', type: 'string', default: 'TEXT'),
+                    new OA\Property(property: 'attachmentIds', type: 'array', items: new OA\Items(type: 'string')),
+                ]
+            )
+        ),
+        responses: [new OA\Response(response: 201, description: 'Message sent')]
+    )]
     public function sendMessage(
         SendChatMessageRequest $request,
         string $version,
@@ -83,6 +134,18 @@ final class ClassChatController extends Controller
         return response()->json($payload, $statusCode);
     }
 
+    #[OA\Post(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/read',
+        operationId: 'markClassChatRead',
+        tags: ['Class Chat'],
+        summary: 'Mark messages in a class chat conversation as read',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Marked as read')]
+    )]
     public function markAsRead(
         MarkChatReadRequest $request,
         string $version,
@@ -104,6 +167,18 @@ final class ClassChatController extends Controller
         );
     }
 
+    #[OA\Patch(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/mute',
+        operationId: 'toggleClassChatMute',
+        tags: ['Class Chat'],
+        summary: 'Mute or unmute a class chat conversation',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Mute status updated')]
+    )]
     public function toggleMute(
         ToggleChatMuteRequest $request,
         string $version,
@@ -124,6 +199,18 @@ final class ClassChatController extends Controller
         );
     }
 
+    #[OA\Post(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/attachments/presign',
+        operationId: 'presignClassChatAttachment',
+        tags: ['Class Chat'],
+        summary: 'Generate a presigned R2 upload URL for a chat attachment',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Presigned upload URL generated')]
+    )]
     public function presignAttachment(
         PresignChatAttachmentRequest $request,
         string $version,
@@ -148,6 +235,19 @@ final class ClassChatController extends Controller
         );
     }
 
+    #[OA\Post(
+        path: self::API_PREFIX . '/chat/conversations/{conversationId}/attachments/{fileId}/confirm',
+        operationId: 'confirmClassChatAttachment',
+        tags: ['Class Chat'],
+        summary: 'Confirm an uploaded R2 chat attachment',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'conversationId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'fileId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Attachment confirmed')]
+    )]
     public function confirmAttachment(
         Request $request,
         string $version,
@@ -169,6 +269,18 @@ final class ClassChatController extends Controller
         );
     }
 
+    #[OA\Get(
+        path: self::API_PREFIX . '/chat/attachments/{fileId}/download',
+        operationId: 'downloadClassChatAttachment',
+        tags: ['Class Chat'],
+        summary: 'Get a presigned R2 download URL for a chat attachment',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'fileId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Download URL generated')]
+    )]
     public function downloadAttachment(
         Request $request,
         string $version,
@@ -196,6 +308,18 @@ final class ClassChatController extends Controller
         );
     }
 
+    #[OA\Delete(
+        path: self::API_PREFIX . '/chat/messages/{messageId}',
+        operationId: 'deleteClassChatMessage',
+        tags: ['Class Chat'],
+        summary: 'Delete a chat message',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'messageId', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Message deleted')]
+    )]
     public function deleteMessage(Request $request, string $version, int $messageId): JsonResponse
     {
         /** @var User $user */

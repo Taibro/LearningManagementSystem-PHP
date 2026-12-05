@@ -304,7 +304,7 @@ export default function StudentLogin({ initialSchool }) {
                   <span className="btn-txt">Đăng nhập ngay</span>
                   <div className="sl-spinner-container">
                     <Loader2 className="lucide-spin" size={18} />
-                    <span style={{ fontSize: '13px' }}>Đang xác thực Keycloak...</span>
+                    <span style={{ fontSize: '13px' }}>Đang đăng nhập...</span>
                   </div>
                 </button>
 

@@ -1,352 +1,306 @@
-import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
-import { X, UploadCloud, FileText, Download, Trash2, Eye, BarChart, ClipboardList, CheckCircle2, Search, AlertTriangle, Save } from 'lucide-react';
-import { API_BASE_URL } from '../../../config/apiConfig';
-
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { X, UploadCloud, FileText, Download, Trash2, CheckCircle2, Search, AlertTriangle, Save } from 'lucide-react';
+import { useLecturerContext } from '../../context/LecturerContext';
+import { getClassMaterials, createClassMaterial, deleteClassMaterial } from '../../lecturerApi';
+import { uploadFileToR2, formatFileSize } from '../../../utils/r2Upload';
 
 const Documents = () => {
+  const { classes, activeClass } = useLecturerContext();
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [uploadClassId, setUploadClassId] = useState('');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [materials, setMaterials] = useState([]);
   const [loading, setLoading] = useState(false);
-  
-  // Upload states
+
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState('');
-  const [docType, setDocType] = useState('Slide bài giảng');
+  const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
 
-  // Filters
-  const [filterType, setFilterType] = useState('');
-  const [classes, setClasses] = useState([]);
-  const [selectedClassId, setSelectedClassId] = useState('');
-  const [uploadClassId, setUploadClassId] = useState('');
-  const getToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const [uploadDate] = useState(getToday());
-
   const [toast, setToast] = useState({ show: false, msg: '', type: 'success' });
-
-  const teacherId = 1; // Tạm cứng cho Giảng viên số 1
-
-  useEffect(() => {
-    const fetchClasses = async () => {
-      try {
-        const token = localStorage.getItem('lecturerToken');
-        const res = await axios.get(`${API_BASE_URL}/lecturer/schedules/active-classes`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setClasses(res.data);
-        if (res.data && res.data.length > 0) {
-          setSelectedClassId(res.data[0].classId);
-          setUploadClassId(res.data[0].classId);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchClasses();
-  }, []);
 
   const showToast = (msg, type = 'success') => {
     setToast({ show: true, msg, type });
     setTimeout(() => setToast({ show: false, msg: '', type: 'success' }), 3000);
   };
 
-  const fetchMaterials = async () => {
+  useEffect(() => {
+    if (!selectedClassId && (activeClass?.classId || classes.length > 0)) {
+      const id = activeClass?.classId || classes[0].classId || classes[0].id;
+      setSelectedClassId(id);
+      setUploadClassId(id);
+    }
+  }, [activeClass, classes, selectedClassId]);
+
+  const fetchMaterials = useCallback(async () => {
     if (!selectedClassId) return;
     setLoading(true);
     try {
-      const token = localStorage.getItem('lecturerToken');
-      let url = `${API_BASE_URL}/lecturer/materials?teacherId=${teacherId}&classId=${selectedClassId}`;
-      if (filterType && filterType !== 'Tất cả') {
-        url += `&docType=${encodeURIComponent(filterType)}`;
-      }
-      
-      const res = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
-      setMaterials(res.data);
+      const items = await getClassMaterials(selectedClassId);
+      setMaterials(items);
     } catch (err) {
       console.error(err);
-      setMaterials([]); // fallback to empty
+      setMaterials([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedClassId]);
 
   useEffect(() => {
     if (selectedClassId) {
       fetchMaterials();
     }
-  }, [filterType, selectedClassId]);
+  }, [selectedClassId, fetchMaterials]);
 
   const handleUpload = async () => {
-    if (!file || !title) {
-      showToast('Vui lòng nhập tên tài liệu và chọn file!', 'error');
+    if (!file || !title.trim() || !uploadClassId) {
+      showToast('Vui lòng chọn lớp, nhập tiêu đề và chọn tệp tài liệu!', 'error');
       return;
     }
 
     setUploading(true);
-    const token = localStorage.getItem('lecturerToken');
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('title', title);
-    formData.append('docType', docType);
-    formData.append('classId', uploadClassId);
-    formData.append('teacherId', teacherId);
-    if (uploadDate) {
-      formData.append('uploadDate', uploadDate);
-    }
-
     try {
-      const res = await axios.post(`${API_BASE_URL}/lecturer/materials/upload`, formData, {
-        headers: { 
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data'
-        }
+      const uploaded = await uploadFileToR2(file, {
+        portal: 'lecturer',
+        category: 'CLASS_MATERIAL',
+        visibility: 'PRIVATE',
       });
-      showToast(res.data || 'Tải lên thành công!');
+
+      await createClassMaterial(uploadClassId, {
+        title: title.trim(),
+        description: description.trim() || null,
+        fileUploadId: uploaded.id,
+      });
+
+      showToast('Đã tải học liệu lên Cloudflare R2 và gửi thông báo cho sinh viên!');
       setIsModalOpen(false);
       setFile(null);
       setTitle('');
-      fetchMaterials(); // Reload list
+      setDescription('');
+      if (uploadClassId === selectedClassId) {
+        fetchMaterials();
+      } else {
+        setSelectedClassId(uploadClassId);
+      }
     } catch (err) {
-      console.error(err);
-      showToast(err.response?.data || 'Có lỗi khi tải lên', 'error');
+      showToast(err?.response?.data?.message || err?.message || 'Có lỗi khi tải lên R2', 'error');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (materialId) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa tài liệu này?')) return;
-    
     try {
-      const token = localStorage.getItem('lecturerToken');
-      await axios.delete(`${API_BASE_URL}/lecturer/materials/${id}?teacherId=${teacherId}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      showToast('Đã xóa tài liệu!');
+      await deleteClassMaterial(selectedClassId, materialId);
+      showToast('Đã xóa tài liệu thành công!');
       fetchMaterials();
     } catch (err) {
-      console.error(err);
-      showToast('Lỗi khi xóa tài liệu', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi xóa tài liệu', 'error');
     }
-  };
-
-  const getIconForType = (type) => {
-    if (type?.includes('Slide')) return { icon: <BarChart className="w-4 h-4 inline-block mr-2" />, color: 'text-red-500', bg: 'bg-red-100' };
-    if (type?.includes('Bài tập')) return { icon: <FileText className="w-4 h-4 inline-block mr-2" />, color: 'text-blue-500', bg: 'bg-blue-100' };
-    return { icon: <ClipboardList className="w-4 h-4 inline-block mr-2" />, color: 'text-green-500', bg: 'bg-green-100' };
-  };
-
-  // Format bytes to human readable size for file selection
-  const formatSize = (bytes) => {
-    if (!bytes || bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (
     <>
       <div className="animate-fadeIn relative">
         {toast.show && (
-          <div style={{
-            position: 'fixed', top: 24, right: 24, zIndex: 10000,
-            background: toast.type === 'success' ? '#10b981' : '#ef4444',
-            color: 'white', padding: '14px 24px', borderRadius: 8,
-            boxShadow: '0 10px 25px rgba(0,0,0,0.2)', fontWeight: 600, fontSize: 14
-          }}>
-            {toast.type === 'success' ? <><CheckCircle2 className="w-4 h-4 inline-block mr-2" /> </> : <><AlertTriangle className="w-4 h-4 inline-block mr-2" /> </>}{toast.msg}
+          <div
+            style={{
+              position: 'fixed',
+              top: 24,
+              right: 24,
+              zIndex: 10000,
+              background: toast.type === 'success' ? '#10b981' : '#ef4444',
+              color: 'white',
+              padding: '14px 24px',
+              borderRadius: 8,
+              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+              fontWeight: 600,
+              fontSize: 14,
+            }}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 inline-block mr-2" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 inline-block mr-2" />
+            )}
+            {toast.msg}
           </div>
         )}
 
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Quản lý tài liệu bài giảng</h1>
-            <p className="text-gray-400 text-sm mt-1">Upload và quản lý slide, tài liệu giảng dạy</p>
+            <h1 className="text-2xl font-bold text-gray-800">Quản lý tài liệu bài giảng (R2)</h1>
+            <p className="text-gray-400 text-sm mt-1">Đăng tải slide, bài tập và giáo trình trực tiếp cho sinh viên</p>
           </div>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="btn-primary text-sm shadow-md"
-          >
-            + Thêm tài liệu
+          <button onClick={() => setIsModalOpen(true)} className="btn-primary text-sm shadow-md">
+            + Thêm học liệu mới
           </button>
         </div>
 
         <div className="card p-5 mb-5 shadow-sm border border-gray-100">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-600 mb-1.5">Lớp học phần</label>
-              <select className="input-field font-medium" value={selectedClassId} onChange={e => setSelectedClassId(e.target.value)}>
-                {classes.map(cls => (
-                  <option key={cls.classId} value={cls.classId}>{cls.classCode} - {cls.courseName}</option>
-                ))}
+              <select
+                className="input-field font-medium"
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+              >
+                {classes.length === 0 ? (
+                  <option value="">-- Chưa có lớp học phần --</option>
+                ) : (
+                  classes.map((cls) => {
+                    const id = cls.classId ?? cls.id;
+                    return (
+                      <option key={id} value={id}>
+                        {cls.classCode || cls.code} - {cls.courseName || cls.course?.name}
+                      </option>
+                    );
+                  })
+                )}
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Loại tài liệu</label>
-              <select className="input-field font-medium" value={filterType} onChange={e => setFilterType(e.target.value)}>
-                <option value="">Tất cả</option>
-                <option value="Slide bài giảng">Slide bài giảng</option>
-                <option value="Bài tập">Bài tập</option>
-                <option value="Đề thi">Đề thi</option>
-              </select>
-            </div>
-            <div className="flex items-end">
-              <button onClick={fetchMaterials} className="btn-primary w-full shadow-md hover:shadow-lg">
-                {loading ? '⏳ Đang tải...' : <><Search className="w-4 h-4 inline-block mr-2" /> Tìm kiếm</>}
-              </button>
-            </div>
+            <button onClick={fetchMaterials} disabled={!selectedClassId} className="btn-primary w-full shadow-md flex items-center justify-center gap-2">
+              <Search className="w-4 h-4" /> {loading ? 'Đang tải...' : 'Làm mới danh sách'}
+            </button>
           </div>
         </div>
 
-        {materials && materials.length > 0 ? (
+        {materials.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {materials.map((mat) => {
-              const style = getIconForType(mat.docType);
-              return (
-                <div key={mat.id} className="card p-5 hover:shadow-lg transition-all cursor-pointer border border-gray-100 group">
-                  <div className="flex items-start gap-4">
-                    <div className={`w-12 h-12 ${style.bg} rounded-xl flex items-center justify-center ${style.color} text-2xl flex-shrink-0 group-hover:scale-110 transition-transform`}>
-                      {style.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-gray-800 text-sm truncate" title={mat.title}>{mat.title}</h4>
-                      <p className="text-xs font-bold text-purple-600 mt-1 uppercase tracking-wider">{mat.docType || 'Tài liệu'}</p>
-                      <div className="flex items-center gap-2 mt-2 font-medium">
-                        <span className="text-xs text-gray-500">{mat.fileSize || '0 KB'}</span>
-                        <span className="text-xs text-gray-300">•</span>
-                        <span className="text-xs text-gray-500">{mat.uploadDate || 'Mới'}</span>
-                      </div>
-                    </div>
+            {materials.map((mat) => (
+              <div key={mat.id} className="card p-5 hover:shadow-lg transition-all border border-gray-100">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 flex-shrink-0">
+                    <FileText className="w-6 h-6" />
                   </div>
-                  <div className="flex gap-2 mt-5 pt-4 border-t border-gray-50">
-                    <a href={`${API_BASE_URL}/lecturer/materials/${mat.id}/view`} target="_blank" rel="noreferrer" className="flex-1 text-xs px-2 py-2 bg-purple-50 text-purple-700 font-bold rounded-lg hover:bg-purple-100 flex items-center justify-center gap-1 transition-colors">
-                      <Eye className="w-3 h-3" /> Xem
-                    </a>
-                    <a href={`${API_BASE_URL}/lecturer/materials/${mat.id}/download`} className="flex-1 text-xs px-2 py-2 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 flex items-center justify-center gap-1 transition-colors">
-                      <Download className="w-3 h-3" /> Tải về
-                    </a>
-                    <button onClick={() => handleDelete(mat.id)} className="flex-1 text-xs px-2 py-2 bg-red-50 text-red-600 font-bold rounded-lg hover:bg-red-100 flex items-center justify-center gap-1 transition-colors">
-                      <Trash2 className="w-3 h-3" /> Xóa
-                    </button>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="font-bold text-gray-800 text-sm truncate" title={mat.title}>
+                      {mat.title}
+                    </h4>
+                    <p className="text-xs text-gray-500 mt-1 line-clamp-2">{mat.description || 'Tài liệu lớp học phần'}</p>
+                    <div className="flex items-center gap-2 mt-2 font-medium text-xs text-gray-400">
+                      <span>{formatFileSize(mat.fileSize)}</span>
+                      <span>•</span>
+                      <span>{mat.createdAt ? new Date(mat.createdAt).toLocaleDateString('vi-VN') : ''}</span>
+                    </div>
                   </div>
                 </div>
-              );
-            })}
+                <div className="flex gap-2 mt-5 pt-4 border-t border-gray-100">
+                  {mat.downloadUrl && (
+                    <a
+                      href={mat.downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 text-xs px-2 py-2 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 flex items-center justify-center gap-1 transition-colors no-underline"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Tải / Xem
+                    </a>
+                  )}
+                  <button
+                    onClick={() => handleDelete(mat.id)}
+                    className="flex-1 text-xs px-2 py-2 bg-red-50 text-red-600 font-bold rounded-lg hover:bg-red-100 flex items-center justify-center gap-1 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Xóa
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="card p-10 text-center text-gray-400 font-medium flex flex-col items-center">
             <FileText className="w-16 h-16 text-gray-200 mb-3" />
-            <p>{loading ? 'Đang tải dữ liệu đám mây...' : 'Chưa có tài liệu nào được tải lên.'}</p>
-            {!loading && <p className="text-sm mt-1">Bấm nút "Thêm tài liệu" ở góc trên để upload bài giảng.</p>}
+            <p>{loading ? 'Đang tải danh sách học liệu...' : 'Chưa có học liệu nào được tải lên lớp này.'}</p>
           </div>
         )}
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex justify-center items-center bg-black/40 backdrop-blur-sm pointer-events-auto">
-          <div className="relative bg-white w-full max-w-xl rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] border border-gray-200 overflow-hidden transform transition-all animate-fadeIn">
+        <div className="fixed inset-0 z-[9999] flex justify-center items-center bg-black/40 backdrop-blur-sm">
+          <div className="relative bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-gray-200 overflow-hidden animate-fadeIn">
             <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-              <h3 className="font-extrabold text-lg text-gray-800">Thêm tài liệu mới</h3>
+              <h3 className="font-extrabold text-lg text-gray-800">Thêm học liệu mới lên R2</h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-red-500 bg-white hover:bg-red-50 p-1.5 rounded-lg transition-colors"
+                className="text-gray-400 hover:text-red-500 bg-white hover:bg-red-50 p-1.5 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-6 space-y-4">
               <div>
-                <label className="block text-[12px] font-black text-gray-500 uppercase tracking-widest mb-2 ml-1">Lớp học phần</label>
-                <select 
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Lớp học phần</label>
+                <select
                   value={uploadClassId}
                   onChange={(e) => setUploadClassId(e.target.value)}
-                  className="w-full border-[1.5px] border-[#E0D8F0] rounded-lg px-4 py-2.5 focus:outline-none focus:border-[#8B6BBF] bg-gray-50/50 text-sm font-medium"
+                  className="input-field text-sm bg-gray-50"
                 >
-                  {classes.map(cls => (
-                    <option key={cls.classId} value={cls.classId}>{cls.classCode} - {cls.courseName}</option>
-                  ))}
+                  {classes.map((cls) => {
+                    const id = cls.classId ?? cls.id;
+                    return (
+                      <option key={id} value={id}>
+                        {cls.classCode || cls.code} - {cls.courseName || cls.course?.name}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
               <div>
-                <label className="block text-[12px] font-black text-gray-500 uppercase tracking-widest mb-2 ml-1">Tên tài liệu</label>
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Tiêu đề học liệu</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full border-[1.5px] border-[#E0D8F0] rounded-lg px-4 py-2.5 focus:outline-none focus:border-[#8B6BBF] bg-gray-50/50 text-sm font-medium transition-colors"
-                  placeholder="Nhập tên bài giảng, slide..."
+                  className="input-field text-sm"
+                  placeholder="Ví dụ: Chương 1 - Tổng quan kiến trúc hệ thống"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-black text-gray-500 uppercase tracking-widest mb-2 ml-1">Phân loại</label>
-                <select 
-                  value={docType}
-                  onChange={(e) => setDocType(e.target.value)}
-                  className="w-full border-[1.5px] border-[#E0D8F0] rounded-lg px-4 py-2.5 focus:outline-none focus:border-[#8B6BBF] bg-gray-50/50 text-sm font-medium"
-                >
-                  <option value="Slide bài giảng">Slide bài giảng</option>
-                  <option value="Bài tập">Bài tập</option>
-                  <option value="Đề thi">Đề thi</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[12px] font-black text-gray-500 uppercase tracking-widest mb-2 ml-1">Ngày áp dụng</label>
-                <input
-                  type="date"
-                  value={uploadDate}
-                  readOnly
-                  className="w-full border-[1.5px] border-[#E0D8F0] rounded-lg px-4 py-2.5 bg-gray-100 text-gray-500 text-sm font-medium cursor-not-allowed focus:outline-none"
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Mô tả (tùy chọn)</label>
+                <textarea
+                  rows="2"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="input-field text-sm"
+                  placeholder="Ghi chú thêm cho sinh viên..."
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-black text-gray-500 uppercase tracking-widest mb-2 ml-1">File đính kèm</label>
-                <div 
-                  onClick={() => fileInputRef.current.click()}
-                  className={`border-2 border-dashed ${file ? 'border-[#6B4FA0] bg-purple-50/50' : 'border-[#E0D8F0] hover:bg-purple-50'} rounded-xl p-8 flex flex-col items-center justify-center text-gray-400 transition-all cursor-pointer group`}
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1.5">Tệp đính kèm</label>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`border-2 border-dashed ${
+                    file ? 'border-[#6B4FA0] bg-purple-50/50' : 'border-gray-200 hover:bg-purple-50'
+                  } rounded-xl p-6 flex flex-col items-center justify-center text-gray-400 cursor-pointer`}
                 >
-                    <UploadCloud className={`w-10 h-10 mb-3 transition-colors ${file ? 'text-[#6B4FA0]' : 'text-gray-300 group-hover:text-[#8B6BBF]'}`} />
-                    {file ? (
-                      <div className="text-center">
-                        <span className="text-sm font-bold text-[#6B4FA0] block">{file.name}</span>
-                        <span className="text-xs text-gray-400 mt-1 block">{formatSize(file.size)}</span>
-                      </div>
-                    ) : (
-                      <>
-                        <span className="text-sm font-bold text-gray-500">Nhấn để duyệt file trên máy</span>
-                        <span className="text-xs mt-1 text-gray-400">(PDF, DOCX, PPTX, JPG...)</span>
-                      </>
-                    )}
+                  <UploadCloud className={`w-9 h-9 mb-2 ${file ? 'text-[#6B4FA0]' : 'text-gray-300'}`} />
+                  {file ? (
+                    <div className="text-center">
+                      <span className="text-sm font-bold text-[#6B4FA0] block">{file.name}</span>
+                      <span className="text-xs text-gray-400 mt-1 block">{formatFileSize(file.size)}</span>
+                    </div>
+                  ) : (
+                    <span className="text-sm font-bold text-gray-500">Nhấn để chọn tệp (PDF, DOCX, PPTX, ZIP...)</span>
+                  )}
                 </div>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  onChange={(e) => setFile(e.target.files[0])} 
-                />
+                <input type="file" ref={fileInputRef} className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
               </div>
             </div>
 
-            <div className="px-6 py-5 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="px-6 py-2.5 text-sm font-bold text-gray-600 bg-white border-[1.5px] border-gray-200 rounded-lg hover:bg-gray-100 active:scale-95 transition-all"
-              >
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3">
+              <button onClick={() => setIsModalOpen(false)} className="btn-outline text-sm">
                 Hủy bỏ
               </button>
-              <button 
-                onClick={handleUpload}
-                disabled={uploading}
-                className="px-6 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] rounded-lg hover:shadow-md active:scale-95 transition-all shadow-purple-200"
-              >
-                {uploading ? '⏳ Đang tải lên mây...' : <><Save className="w-4 h-4 inline-block mr-2" /> Lưu tài liệu</>}
+              <button onClick={handleUpload} disabled={uploading} className="btn-primary text-sm flex items-center gap-2">
+                <Save className="w-4 h-4" />
+                {uploading ? 'Đang tải lên R2...' : 'Lưu học liệu'}
               </button>
             </div>
           </div>

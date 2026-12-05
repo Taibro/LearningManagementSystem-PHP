@@ -17,6 +17,9 @@ export const AllFeaturesScreen: React.FC<Props> = ({ onBack, onNavigate }) => {
       items: [
         { label: 'Kết quả học tập (Xem điểm)', icon: 'school-outline', color: '#2563EB', bg: '#EFF6FF', action: 'grades' },
         { label: 'Lịch học theo tuần / ngày', icon: 'calendar-outline', color: '#EA580C', bg: '#FFF7ED', action: 'schedule' },
+        { label: 'Đăng ký học phần & Hàng chờ', icon: 'add-circle-outline', color: '#0284C7', bg: '#E0F2FE', action: 'course_registration' },
+        { label: 'Nhóm chat lớp học phần', icon: 'chatbubbles-outline', color: '#7C3AED', bg: '#F5F3FF', action: 'class_chat' },
+        { label: 'Học liệu & Bài giảng lớp', icon: 'folder-open-outline', color: '#059669', bg: '#ECFDF5', action: 'class_materials' },
         { label: 'Chương trình đào tạo khung', icon: 'book-outline', color: '#DC2626', bg: '#FEF2F2', action: 'curriculum' },
         { label: 'Thành tích & Khen thưởng', icon: 'trophy-outline', color: '#D97706', bg: '#FFFBEB', action: 'achievement' },
         { label: 'Thống kê điểm danh', icon: 'checkbox-outline', color: '#7C3AED', bg: '#F5F3FF', action: 'attendance_stats' },
@@ -35,6 +38,7 @@ export const AllFeaturesScreen: React.FC<Props> = ({ onBack, onNavigate }) => {
       title: 'DỊCH VỤ SINH VIÊN & HỆ THỐNG',
       items: [
         { label: 'Hồ sơ thông tin sinh viên', icon: 'person-outline', color: '#2563EB', bg: '#EFF6FF', action: 'student_info' },
+        { label: 'Trung tâm thông báo', icon: 'notifications-outline', color: '#EF4444', bg: '#FEF2F2', action: 'notifications' },
         { label: 'Trợ lý AI HUIT', icon: 'sparkles-outline', color: '#4F46E5', bg: '#EEF2FF', action: 'chatbot' },
         { label: 'Tin tức & Thông báo mới', icon: 'newspaper-outline', color: '#3B82F6', bg: '#EFF6FF', action: 'news' },
         { label: 'Khảo sát chất lượng đào tạo', icon: 'bar-chart-outline', color: '#0D9488', bg: '#F0FDFA', action: 'survey' },

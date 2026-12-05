@@ -15,3 +15,8 @@ export * from './finance';
 // 5. Profile & Settings
 export * from './profile';
 
+// 6. Class Chat
+export * from './chat';
+
+// 7. Notifications
+export * from './notifications';

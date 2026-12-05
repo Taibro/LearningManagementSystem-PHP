@@ -1,197 +1,194 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Save } from 'lucide-react';
-import { API_BASE_URL } from '../../../config/apiConfig';
-
+import {
+  getAcademicYears,
+  getSemesters,
+  createAcademicYear,
+  updateAcademicYear,
+  deleteAcademicYear,
+  createSemester,
+  updateSemester,
+  deleteSemester,
+} from '../../schoolAdminApi';
 
 export default function Semesters() {
   const [academicYears, setAcademicYears] = useState([]);
   const [semesters, setSemesters] = useState([]);
   const [toast, setToast] = useState(null);
 
-  // Modals state
   const [ayModalOpen, setAyModalOpen] = useState(false);
   const [semModalOpen, setSemModalOpen] = useState(false);
 
-  // Form state
-  const [currentAy, setCurrentAy] = useState({ id: null, name: '', startDate: '', endDate: '', isActive: true });
-  const [currentSem, setCurrentSem] = useState({ id: null, academicYearId: '', name: '', startDate: '', endDate: '', isActive: true });
-
-  const SCHOOL_ID = localStorage.getItem('schoolId') || 1;
-  const token = localStorage.getItem('adminToken');
-
-  useEffect(() => {
-    fetchAcademicYears();
-  }, []);
+  const [currentAy, setCurrentAy] = useState({ id: null, name: '', startDate: '', endDate: '', isCurrent: true });
+  const [currentSem, setCurrentSem] = useState({
+    id: null,
+    academicYearId: '',
+    code: '',
+    name: '',
+    startDate: '',
+    endDate: '',
+    isCurrent: true,
+  });
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
 
-  const fetchAcademicYears = async () => {
+  const loadData = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/school-admin/academic-years/school/${SCHOOL_ID}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAcademicYears(data);
-        fetchAllSemesters(data);
-      }
-    } catch (error) {
-      showToast('Lỗi khi tải năm học!', 'error');
+      const [ayList, semList] = await Promise.all([getAcademicYears(), getSemesters()]);
+      setAcademicYears(ayList);
+      setSemesters(semList);
+    } catch {
+      showToast('Lỗi khi tải năm học & học kỳ!', 'error');
     }
-  };
+  }, []);
 
-  const fetchAllSemesters = async (years) => {
-    let allSems = [];
-    for (let year of years) {
-      try {
-        const res = await fetch(`${API_BASE_URL}/school-admin/semesters/academic-year/${year.id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          allSems = [...allSems, ...data];
-        }
-      } catch (error) {
-        console.error("Lỗi tải học kỳ", error);
-      }
-    }
-    setSemesters(allSems);
-  };
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  // --- ACADEMIC YEAR LOGIC ---
+  const yearNameByNumericId = useMemo(() => {
+    const map = new Map();
+    academicYears.forEach((ay) => map.set(Number(ay.numericId), ay.name));
+    return map;
+  }, [academicYears]);
+
   const handleSaveAy = async () => {
-    const payload = { ...currentAy, schoolId: SCHOOL_ID };
-    const method = currentAy.id ? 'PUT' : 'POST';
-    const url = currentAy.id
-      ? `${API_BASE_URL}/school-admin/academic-years/${currentAy.id}`
-      : `${API_BASE_URL}/school-admin/academic-years`;
-
     try {
-      const res = await fetch(url, {
-        
-        method,
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        showToast(currentAy.id ? 'Cập nhật năm học thành công!' : 'Thêm năm học thành công!');
-        setAyModalOpen(false);
-        fetchAcademicYears();
+      if (currentAy.id) {
+        await updateAcademicYear(currentAy.id, {
+          name: currentAy.name,
+          isCurrent: Boolean(currentAy.isCurrent),
+        });
+        showToast('Cập nhật năm học thành công!');
       } else {
-        showToast('Lỗi khi lưu năm học!', 'error');
+        await createAcademicYear({
+          name: currentAy.name,
+          startDate: currentAy.startDate,
+          endDate: currentAy.endDate,
+          isCurrent: Boolean(currentAy.isCurrent),
+        });
+        showToast('Thêm năm học thành công!');
       }
+      setAyModalOpen(false);
+      loadData();
     } catch (err) {
-      showToast('Lỗi kết nối mạng!', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi lưu năm học!', 'error');
     }
   };
 
   const handleDeleteAy = async (id) => {
-    if (!window.confirm("Bạn có chắc muốn xóa năm học này? Các học kỳ liên quan có thể bị ảnh hưởng.")) return;
+    if (!window.confirm('Bạn có chắc muốn xóa năm học này?')) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/school-admin/academic-years/${id}`, {
-        
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        showToast('Đã xóa năm học!');
-        fetchAcademicYears();
-      }
+      await deleteAcademicYear(id);
+      showToast('Đã xóa năm học!');
+      loadData();
     } catch (err) {
-      showToast('Lỗi khi xóa năm học!', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi xóa năm học!', 'error');
     }
   };
 
   const openAyModal = (ay = null) => {
-    setCurrentAy(ay ? { ...ay } : { id: null, name: '', startDate: '', endDate: '', isActive: true });
+    setCurrentAy(
+      ay
+        ? { ...ay }
+        : { id: null, name: '', startDate: '', endDate: '', isCurrent: true }
+    );
     setAyModalOpen(true);
   };
 
-  // --- SEMESTER LOGIC ---
   const handleSaveSem = async () => {
-    const method = currentSem.id ? 'PUT' : 'POST';
-    const url = currentSem.id
-      ? `${API_BASE_URL}/school-admin/semesters/${currentSem.id}`
-      : `${API_BASE_URL}/school-admin/semesters`;
-
     try {
-      const res = await fetch(url, {
-        
-        method,
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(currentSem)
-      });
-      if (res.ok) {
-        showToast(currentSem.id ? 'Cập nhật học kỳ thành công!' : 'Thêm học kỳ thành công!');
-        setSemModalOpen(false);
-        fetchAcademicYears();
+      if (currentSem.id) {
+        await updateSemester(currentSem.id, {
+          name: currentSem.name,
+          isCurrent: Boolean(currentSem.isCurrent),
+        });
+        showToast('Cập nhật học kỳ thành công!');
       } else {
-        showToast('Lỗi khi lưu học kỳ!', 'error');
+        await createSemester({
+          academicYearId: Number(currentSem.academicYearId),
+          code: currentSem.code,
+          name: currentSem.name,
+          startDate: currentSem.startDate,
+          endDate: currentSem.endDate,
+          isCurrent: Boolean(currentSem.isCurrent),
+        });
+        showToast('Thêm học kỳ thành công!');
       }
+      setSemModalOpen(false);
+      loadData();
     } catch (err) {
-      showToast('Lỗi kết nối mạng!', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi lưu học kỳ!', 'error');
     }
   };
 
   const handleDeleteSem = async (id) => {
-    if (!window.confirm("Bạn có chắc muốn xóa học kỳ này?")) return;
+    if (!window.confirm('Bạn có chắc muốn xóa học kỳ này?')) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/school-admin/semesters/${id}`, {
-        
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        showToast('Đã xóa học kỳ!');
-        fetchAcademicYears();
-      }
+      await deleteSemester(id);
+      showToast('Đã xóa học kỳ!');
+      loadData();
     } catch (err) {
-      showToast('Lỗi khi xóa học kỳ!', 'error');
+      showToast(err?.response?.data?.message || 'Lỗi khi xóa học kỳ!', 'error');
     }
   };
 
   const openSemModal = (sem = null) => {
-    setCurrentSem(sem ? { ...sem } : { id: null, academicYearId: academicYears[0]?.id || '', name: '', startDate: '', endDate: '', isActive: true });
+    setCurrentSem(
+      sem
+        ? { ...sem }
+        : {
+            id: null,
+            academicYearId: academicYears[0]?.numericId || '',
+            code: '',
+            name: '',
+            startDate: '',
+            endDate: '',
+            isCurrent: true,
+          }
+    );
     setSemModalOpen(true);
   };
 
   return (
     <div className="page" style={{ position: 'relative' }}>
-
-      {/* TOAST NOTIFICATION */}
       {toast && (
-        <div style={{
-          position: 'fixed', top: '20px', right: '20px', zIndex: 9999,
-          padding: '12px 20px', borderRadius: '4px', color: '#fff',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          background: toast.type === 'success' ? '#4caf50' : '#f44336'
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            zIndex: 9999,
+            padding: '12px 20px',
+            borderRadius: '4px',
+            color: '#fff',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            background: toast.type === 'success' ? '#4caf50' : '#f44336',
+          }}
+        >
           {toast.msg}
         </div>
       )}
 
       <div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div className="ph-title">Năm học & Học kỳ</div>
+          <div className="ph-title">Năm học &amp; Học kỳ</div>
           <div className="ph-sub">Quản lý cấu trúc thời gian đào tạo</div>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="btn btn-ghost" style={{ border: '1px solid #ccc' }} onClick={() => openAyModal()}>+ Thêm Năm học</button>
-          <button className="btn btn-blue" onClick={() => openSemModal()}>+ Thêm Học kỳ</button>
+          <button className="btn btn-ghost" style={{ border: '1px solid #ccc' }} onClick={() => openAyModal()}>
+            + Thêm Năm học
+          </button>
+          <button className="btn btn-blue" onClick={() => openSemModal()}>
+            + Thêm Học kỳ
+          </button>
         </div>
       </div>
 
       <div className="grid2">
-        {/* BẢNG NĂM HỌC */}
         <div className="card">
           <div className="card-hd"><div className="card-title">Danh sách Năm học</div></div>
           <table className="tbl">
@@ -199,19 +196,21 @@ export default function Semesters() {
               <tr>
                 <th>Tên năm học</th>
                 <th>Thời gian</th>
-                <th>Trạng thái</th>
+                <th>Hiện tại</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {academicYears.map(ay => (
+              {academicYears.map((ay) => (
                 <tr key={ay.id}>
                   <td style={{ fontWeight: 700 }}>{ay.name}</td>
-                  <td style={{ fontSize: '12px' }}>{ay.startDate} đến {ay.endDate}</td>
+                  <td style={{ fontSize: '12px' }}>{ay.startDate} → {ay.endDate}</td>
                   <td>
-                    {ay.isActive
-                      ? <span className="badge b-green"><span className="dot-on"></span> Active</span>
-                      : <span className="badge b-gray"><span className="dot-off"></span> Inactive</span>}
+                    {ay.isCurrent ? (
+                      <span className="badge b-green">Hiện tại</span>
+                    ) : (
+                      <span className="badge b-gray">Khác</span>
+                    )}
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '4px' }}>
@@ -221,34 +220,39 @@ export default function Semesters() {
                   </td>
                 </tr>
               ))}
-              {academicYears.length === 0 && <tr><td colSpan="4" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>}
+              {academicYears.length === 0 && (
+                <tr><td colSpan="4" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>
+              )}
             </tbody>
           </table>
         </div>
 
-        {/* BẢNG HỌC KỲ */}
         <div className="card">
           <div className="card-hd"><div className="card-title">Danh sách Học kỳ</div></div>
           <table className="tbl">
             <thead>
               <tr>
+                <th>Mã</th>
                 <th>Tên HK</th>
                 <th>Năm học</th>
                 <th>Thời gian</th>
-                <th>Trạng thái</th>
+                <th>Hiện tại</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {semesters.map(sem => (
+              {semesters.map((sem) => (
                 <tr key={sem.id}>
-                  <td style={{ fontWeight: 700 }}>{sem.name}</td>
-                  <td>{sem.academicYearName}</td>
-                  <td style={{ fontSize: '12px' }}>{sem.startDate} đến {sem.endDate}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{sem.code}</td>
+                  <td style={{ fontWeight: 600 }}>{sem.name}</td>
+                  <td>{yearNameByNumericId.get(Number(sem.academicYearId)) || '—'}</td>
+                  <td style={{ fontSize: '12px' }}>{sem.startDate} → {sem.endDate}</td>
                   <td>
-                    {sem.isActive
-                      ? <span className="badge b-blue"><span className="dot-on"></span> Active</span>
-                      : <span className="badge b-gray"><span className="dot-off"></span> Inactive</span>}
+                    {sem.isCurrent ? (
+                      <span className="badge b-blue">Hiện tại</span>
+                    ) : (
+                      <span className="badge b-gray">Khác</span>
+                    )}
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '4px' }}>
@@ -258,13 +262,14 @@ export default function Semesters() {
                   </td>
                 </tr>
               ))}
-              {semesters.length === 0 && <tr><td colSpan="5" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>}
+              {semesters.length === 0 && (
+                <tr><td colSpan="6" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* MODAL NĂM HỌC */}
       {ayModalOpen && (
         <div className="ov open">
           <div className="modal">
@@ -275,32 +280,54 @@ export default function Semesters() {
             <div className="modal-body">
               <div className="fg">
                 <label className="fl">Tên năm học</label>
-                <input className="fc" value={currentAy.name} onChange={e => setCurrentAy({ ...currentAy, name: e.target.value })} placeholder="VD: 2024-2025" />
+                <input
+                  className="fc"
+                  value={currentAy.name}
+                  onChange={(e) => setCurrentAy({ ...currentAy, name: e.target.value })}
+                  placeholder="VD: 2025-2026"
+                />
               </div>
-              <div className="grid2">
-                <div className="fg">
-                  <label className="fl">Ngày bắt đầu</label>
-                  <input type="date" className="fc" value={currentAy.startDate} onChange={e => setCurrentAy({ ...currentAy, startDate: e.target.value })} />
+              {!currentAy.id && (
+                <div className="grid2">
+                  <div className="fg">
+                    <label className="fl">Ngày bắt đầu</label>
+                    <input
+                      type="date"
+                      className="fc"
+                      value={currentAy.startDate}
+                      onChange={(e) => setCurrentAy({ ...currentAy, startDate: e.target.value })}
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Ngày kết thúc</label>
+                    <input
+                      type="date"
+                      className="fc"
+                      value={currentAy.endDate}
+                      onChange={(e) => setCurrentAy({ ...currentAy, endDate: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div className="fg">
-                  <label className="fl">Ngày kết thúc</label>
-                  <input type="date" className="fc" value={currentAy.endDate} onChange={e => setCurrentAy({ ...currentAy, endDate: e.target.value })} />
-                </div>
-              </div>
+              )}
               <div className="fg" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <input type="checkbox" checked={currentAy.isActive} onChange={e => setCurrentAy({ ...currentAy, isActive: e.target.checked })} />
-                <label>Đang hoạt động</label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(currentAy.isCurrent)}
+                  onChange={(e) => setCurrentAy({ ...currentAy, isCurrent: e.target.checked })}
+                />
+                <label>Đặt làm năm học hiện tại</label>
               </div>
             </div>
             <div className="modal-ft">
               <button className="btn btn-ghost" onClick={() => setAyModalOpen(false)}>Hủy</button>
-              <button className="btn btn-blue" onClick={handleSaveAy}><Save className="w-4 h-4 inline-block mr-2" /> Lưu</button>
+              <button className="btn btn-blue" onClick={handleSaveAy}>
+                <Save className="w-4 h-4 inline-block mr-2" /> Lưu
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL HỌC KỲ */}
       {semModalOpen && (
         <div className="ov open">
           <div className="modal">
@@ -309,42 +336,81 @@ export default function Semesters() {
               <button className="close-btn" onClick={() => setSemModalOpen(false)}>×</button>
             </div>
             <div className="modal-body">
-              <div className="fg">
-                <label className="fl">Năm học</label>
-                <select className="fc" value={currentSem.academicYearId} onChange={e => setCurrentSem({ ...currentSem, academicYearId: e.target.value })}>
-                  <option value="">-- Chọn năm học --</option>
-                  {academicYears.map(ay => (
-                    <option key={ay.id} value={ay.id}>{ay.name}</option>
-                  ))}
-                </select>
-              </div>
+              {!currentSem.id && (
+                <>
+                  <div className="fg">
+                    <label className="fl">Năm học</label>
+                    <select
+                      className="fc"
+                      value={currentSem.academicYearId}
+                      onChange={(e) => setCurrentSem({ ...currentSem, academicYearId: e.target.value })}
+                    >
+                      <option value="">-- Chọn năm học --</option>
+                      {academicYears.map((ay) => (
+                        <option key={ay.id} value={ay.numericId}>{ay.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Mã học kỳ (*)</label>
+                    <input
+                      className="fc"
+                      value={currentSem.code}
+                      onChange={(e) => setCurrentSem({ ...currentSem, code: e.target.value })}
+                      placeholder="VD: HK2_2526"
+                    />
+                  </div>
+                </>
+              )}
               <div className="fg">
                 <label className="fl">Tên học kỳ</label>
-                <input className="fc" value={currentSem.name} onChange={e => setCurrentSem({ ...currentSem, name: e.target.value })} placeholder="VD: Học kỳ 1" />
+                <input
+                  className="fc"
+                  value={currentSem.name}
+                  onChange={(e) => setCurrentSem({ ...currentSem, name: e.target.value })}
+                  placeholder="VD: Học kỳ 2 (2025-2026)"
+                />
               </div>
-              <div className="grid2">
-                <div className="fg">
-                  <label className="fl">Ngày bắt đầu</label>
-                  <input type="date" className="fc" value={currentSem.startDate} onChange={e => setCurrentSem({ ...currentSem, startDate: e.target.value })} />
+              {!currentSem.id && (
+                <div className="grid2">
+                  <div className="fg">
+                    <label className="fl">Ngày bắt đầu</label>
+                    <input
+                      type="date"
+                      className="fc"
+                      value={currentSem.startDate}
+                      onChange={(e) => setCurrentSem({ ...currentSem, startDate: e.target.value })}
+                    />
+                  </div>
+                  <div className="fg">
+                    <label className="fl">Ngày kết thúc</label>
+                    <input
+                      type="date"
+                      className="fc"
+                      value={currentSem.endDate}
+                      onChange={(e) => setCurrentSem({ ...currentSem, endDate: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div className="fg">
-                  <label className="fl">Ngày kết thúc</label>
-                  <input type="date" className="fc" value={currentSem.endDate} onChange={e => setCurrentSem({ ...currentSem, endDate: e.target.value })} />
-                </div>
-              </div>
+              )}
               <div className="fg" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <input type="checkbox" checked={currentSem.isActive} onChange={e => setCurrentSem({ ...currentSem, isActive: e.target.checked })} />
-                <label>Đang hoạt động</label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(currentSem.isCurrent)}
+                  onChange={(e) => setCurrentSem({ ...currentSem, isCurrent: e.target.checked })}
+                />
+                <label>Đặt làm học kỳ hiện tại</label>
               </div>
             </div>
             <div className="modal-ft">
               <button className="btn btn-ghost" onClick={() => setSemModalOpen(false)}>Hủy</button>
-              <button className="btn btn-blue" onClick={handleSaveSem}><Save className="w-4 h-4 inline-block mr-2" /> Lưu</button>
+              <button className="btn btn-blue" onClick={handleSaveSem}>
+                <Save className="w-4 h-4 inline-block mr-2" /> Lưu
+              </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import SimpleBar from 'simplebar-react';
-import { BarChart, Users, CalendarDays, FileText, Settings, User, DollarSign, FolderOpen, Check, ChevronDown, LineChart, Calendar, StopCircle, RefreshCw } from 'lucide-react';
+import { BarChart, Users, CalendarDays, FileText, Settings, User, DollarSign, FolderOpen, Check, ChevronDown, LineChart, Calendar, StopCircle, RefreshCw, MessageSquare, LayoutDashboard, Star } from 'lucide-react';
 
 const Sidebar = () => {
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(true);
@@ -42,6 +42,8 @@ const Sidebar = () => {
 
       <SimpleBar className="flex-1 min-h-0 pb-4 sidebar-scroll">
         <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">E-OFFICE</div>
+        <NavLink to="/dashboard" className={navClass}><LayoutDashboard className="w-4 h-4 inline-block mr-2" /> Tổng quan</NavLink>
+        <NavLink to="/chat" className={navClass}><MessageSquare className="w-4 h-4 inline-block mr-2" /> Nhóm chat lớp học</NavLink>
 
         <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-2 pb-1 font-black">CÔNG TÁC GIẢNG DẠY</div>
 
@@ -72,6 +74,8 @@ const Sidebar = () => {
         <NavLink to="/results" className={navClass}><BarChart className="w-4 h-4 inline-block mr-2" /> Quản lý kết quả</NavLink>
         <NavLink to="/progress-schedule" className={navClass}><LineChart className="w-4 h-4 inline-block mr-2" /> Lịch theo tiến độ</NavLink>
         <NavLink to="/weekly-schedule" className={navClass}><Calendar className="w-4 h-4 inline-block mr-2" /> Lịch theo tuần</NavLink>
+        <NavLink to="/statistics" className={navClass}><CalendarDays className="w-4 h-4 inline-block mr-2" /> Thống kê giảng dạy</NavLink>
+        <NavLink to="/survey" className={navClass}><Star className="w-4 h-4 inline-block mr-2" /> Đánh giá từ SV</NavLink>
 
         <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">ĐỀ XUẤT</div>
         <NavLink to="/stop-teaching" className={navClass}><StopCircle className="w-4 h-4 inline-block mr-2" /> Tạm ngừng dạy</NavLink>

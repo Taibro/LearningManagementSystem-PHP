@@ -49,7 +49,8 @@ export default function Sidebar() {
         <div className="nav-section">
           <div className="nav-label">Học vụ</div>
           <NavLink to="/courses" className={navClass}><span className="nav-icon"><Library className="w-4 h-4 inline-block mr-2" /></span> Môn học</NavLink>
-          <NavLink to="/classes" className={navClass}><span className="nav-icon"><GraduationCap className="w-4 h-4 inline-block mr-2" /></span> Lớp học <span className="nav-badge">3</span></NavLink>
+          <NavLink to="/classes" className={navClass}><span className="nav-icon"><GraduationCap className="w-4 h-4 inline-block mr-2" /></span> Lớp học</NavLink>
+          <NavLink to="/batch-scheduling" className={navClass}><span className="nav-icon"><CalendarDays className="w-4 h-4 inline-block mr-2" /></span> Xếp lịch tự động</NavLink>
           <NavLink to="/schedule" className={navClass}><span className="nav-icon"><CalendarDays className="w-4 h-4 inline-block mr-2" /></span> Lịch học</NavLink>
           <NavLink to="/exceptions" className={navClass}><span className="nav-icon"><AlertTriangle className="w-4 h-4 inline-block mr-2" /></span> Ngoại lệ lịch <span className="nav-badge warn">1</span></NavLink>
         </div>

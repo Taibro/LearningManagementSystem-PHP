@@ -21,6 +21,7 @@ use App\Models\Student;
 use App\Models\TuitionInvoice;
 use App\Models\User;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
+use App\Services\Chat\ClassChatSyncService;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use App\Services\Contracts\CourseRegistrationServiceInterface;
 use Carbon\CarbonImmutable;
@@ -310,6 +311,13 @@ class CourseRegistrationService implements CourseRegistrationServiceInterface
             $enrollment = $result['enrollment'];
             $lockedClass = $result['class'];
 
+            app(ClassChatSyncService::class)->addStudentToClassGroup(
+                schoolId: $schoolId,
+                classId: (int) $lockedClass->id,
+                studentUserId: (int) $actor->id,
+                className: (string) ($lockedClass->name ?: $lockedClass->code),
+            );
+
             return new CourseRegistrationResultDto(
                 enrollmentId: (string) $enrollment->enrollments_id,
                 classId: (string) $lockedClass->classes_id,
@@ -423,6 +431,12 @@ class CourseRegistrationService implements CourseRegistrationServiceInterface
             }
 
             $this->slotStore->invalidateStudentScheduleCache($studentUuid);
+
+            app(ClassChatSyncService::class)->removeStudentFromClassGroup(
+                schoolId: $schoolId,
+                classId: (int) $result['class']->id,
+                studentUserId: (int) $actor->id,
+            );
 
             return new CancelCourseRegistrationResponseDto(
                 enrollmentId: (string) $result['enrollment']->enrollments_id,

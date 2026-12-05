@@ -22,7 +22,7 @@
     reverb_app_key: "{{ lookup('env', 'LMS_REVERB_APP_KEY') | default('', true) }}"
     reverb_app_secret: "{{ lookup('env', 'LMS_REVERB_APP_SECRET') | default('', true) }}"
     gemini_api_key: "{{ lookup('env', 'LMS_GEMINI_API_KEY') | default('', true) }}"
-    gemini_model: "{{ lookup('env', 'LMS_GEMINI_MODEL') | default('gemini-2.5-flash', true) }}"
+    gemini_model: "{{ lookup('env', 'LMS_GEMINI_MODEL') | default('gemini-3.5-flash-lite', true) }}"
     image_tag: "{{ lookup('env', 'IMAGE_TAG') | default('latest', true) }}"
     ghcr_pat: "{{ lookup('env', 'GHCR_PAT') }}"
     ghcr_owner: "{{ lookup('env', 'GHCR_OWNER') }}"

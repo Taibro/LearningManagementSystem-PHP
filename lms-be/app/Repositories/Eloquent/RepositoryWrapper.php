@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Repositories\Contracts\AttendanceRecordRepositoryInterface;
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
@@ -65,6 +66,8 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     private ?TuitionInvoiceRepositoryInterface $tuitionInvoiceRepository = null;
 
     private ?ScheduleExceptionRepositoryInterface $scheduleExceptionRepository = null;
+
+    private ?AttendanceRecordRepositoryInterface $attendanceRecordRepository = null;
 
     public function __construct(
         private readonly Container $container,
@@ -163,6 +166,11 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     public function scheduleExceptions(): ScheduleExceptionRepositoryInterface
     {
         return $this->scheduleExceptionRepository ??= $this->container->make(ScheduleExceptionRepositoryInterface::class);
+    }
+
+    public function attendanceRecords(): AttendanceRecordRepositoryInterface
+    {
+        return $this->attendanceRecordRepository ??= $this->container->make(AttendanceRecordRepositoryInterface::class);
     }
 
     public function transaction(Closure $callback, ?string $connection = null): mixed

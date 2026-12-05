@@ -16,6 +16,19 @@ class ScheduleRepository extends BaseRepository implements ScheduleRepositoryInt
         parent::__construct($model);
     }
 
+    public function findByUuidInSchool(string $uuid, int $schoolId): ?Schedule
+    {
+        return $this->query()
+            ->with(['class.course', 'class.teachers', 'room.school_branch'])
+            ->where('school_id', $schoolId)
+            ->where('schedules_id', strtolower(trim($uuid)))
+            ->where('is_active', true)
+            ->whereHas('class', static function ($query): void {
+                $query->where('status', '!=', 'CANCELLED');
+            })
+            ->first();
+    }
+
     public function findActiveOverlappingInSchool(int $schoolId, string $effectiveFrom, string $effectiveTo): Collection
     {
         return $this->query()

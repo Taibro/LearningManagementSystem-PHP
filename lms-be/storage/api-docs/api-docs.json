@@ -16,6 +16,290 @@
         }
     ],
     "paths": {
+        "/api/{version}/attendance/schedules/{scheduleId}/qr-session": {
+            "post": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Open a rotating dynamic QR attendance session for a schedule",
+                "description": "Allows the assigned lecturer (or approved substitute teacher) to open an active dynamic QR session on Redis and obtain the first 15-second HMAC-signed QR token.",
+                "operationId": "openAttendanceQrSession",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "scheduleId",
+                        "in": "path",
+                        "description": "Public UUID of the schedule (schedules.schedules_id)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OpenAttendanceQrSessionRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Dynamic QR session opened and initial token issued",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttendanceQrTokenResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires LECTURER role assigned to this schedule)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Lecturer profile or schedule UUID not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid request parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/attendance/schedules/{scheduleId}/qr-token": {
+            "get": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Poll the current rotating 15-second HMAC QR token for projector display",
+                "description": "GET /api/{version}/attendance/schedules/{scheduleId}/qr-token",
+                "operationId": "getCurrentAttendanceQrToken",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "scheduleId",
+                        "in": "path",
+                        "description": "Public UUID of the schedule (schedules.schedules_id)",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Optional attendance date in Y-m-d format (defaults to today in Asia/Ho_Chi_Minh)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current rotating QR token returned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttendanceQrTokenResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires assigned LECTURER)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No active QR session found for this schedule and date",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid schedule UUID or query date",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/{version}/attendance/check-in": {
+            "post": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Verify dynamic QR token, GPS geofence, and device fingerprint to record attendance",
+                "description": "Verifies HMAC-SHA256 signature within the 15-30s time window, student ENROLLED status, optional Haversine geofence radius, and Redis device lock to record idempotent PRESENT/LATE attendance.",
+                "operationId": "studentAttendanceCheckIn",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AttendanceCheckInRequestDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Attendance checked in (or returned idempotently if already checked in)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttendanceCheckInResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (unenrolled student, wrong tenant, or device already used by another student)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student profile or schedule not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Expired/tampered QR token, missing GPS coordinates, or outside allowed distance radius",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/classes": {
             "post": {
                 "tags": [
@@ -1721,6 +2005,137 @@
                 },
                 "type": "object"
             },
+            "AttendanceCheckInRequestDto": {
+                "title": "Attendance Check-In Request",
+                "description": "Student QR attendance check-in payload containing the scanned dynamic token, device fingerprint, and optional GPS coordinates",
+                "required": [
+                    "qrToken",
+                    "deviceFingerprint"
+                ],
+                "properties": {
+                    "qrToken": {
+                        "description": "Dynamic HMAC-signed QR token scanned from the classroom projector",
+                        "type": "string"
+                    },
+                    "deviceFingerprint": {
+                        "description": "Unique device identifier used to prevent buddy-punching from a shared device",
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "description": "Student GPS latitude (required when session enforces geofencing)",
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "description": "Student GPS longitude (required when session enforces geofencing)",
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "AttendanceCheckInResponseDto": {
+                "title": "Attendance Check-In Response",
+                "description": "Idempotent student attendance check-in result using public UUID identifiers",
+                "properties": {
+                    "attendanceRecordId": {
+                        "description": "Public UUID of the attendance record (attendance_records.attendance_records_id)",
+                        "type": "string"
+                    },
+                    "scheduleId": {
+                        "description": "Public UUID of the schedule (schedules.schedules_id)",
+                        "type": "string"
+                    },
+                    "classId": {
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "classCode": {
+                        "type": "string"
+                    },
+                    "studentId": {
+                        "description": "Public UUID of the student (students.students_id)",
+                        "type": "string"
+                    },
+                    "studentCode": {
+                        "type": "string"
+                    },
+                    "attendanceDate": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "Attendance status: PRESENT or LATE",
+                        "type": "string"
+                    },
+                    "alreadyCheckedIn": {
+                        "type": "boolean"
+                    },
+                    "distanceMeters": {
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    },
+                    "checkedInAt": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AttendanceQrTokenResponseDto": {
+                "title": "Attendance QR Token Response",
+                "description": "Current 15-second rotating HMAC-SHA256 QR token payload for an active attendance session",
+                "properties": {
+                    "scheduleId": {
+                        "description": "Public UUID of the schedule (schedules.schedules_id)",
+                        "type": "string"
+                    },
+                    "classId": {
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "classCode": {
+                        "type": "string"
+                    },
+                    "attendanceDate": {
+                        "type": "string"
+                    },
+                    "qrToken": {
+                        "description": "Base64URL encoded rotating HMAC-SHA256 QR payload",
+                        "type": "string"
+                    },
+                    "rotationSeconds": {
+                        "type": "integer"
+                    },
+                    "expiresInSeconds": {
+                        "type": "integer"
+                    },
+                    "validUntil": {
+                        "type": "string"
+                    },
+                    "sessionOpenedAt": {
+                        "type": "string"
+                    },
+                    "sessionExpiresAt": {
+                        "type": "string"
+                    },
+                    "lateAfterMinutes": {
+                        "type": "integer"
+                    },
+                    "enforceGeofence": {
+                        "type": "boolean"
+                    },
+                    "maxDistanceMeters": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "AvailableClassForRegistrationDto": {
                 "title": "Available Class For Registration",
                 "description": "Open course class details with live remaining slots and student eligibility status",
@@ -2079,6 +2494,18 @@
                 },
                 "type": "object"
             },
+            "GetAttendanceQrTokenRequestDto": {
+                "title": "Get Attendance QR Token Request",
+                "description": "Query parameters to poll the latest rotating HMAC QR token for an active attendance session",
+                "properties": {
+                    "attendanceDate": {
+                        "description": "Optional attendance date in Y-m-d format (defaults to today in Asia/Ho_Chi_Minh)",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "GetWeeklyScheduleRequestDto": {
                 "title": "Get Weekly Schedule Request",
                 "description": "Query parameters for projecting the authenticated user weekly schedule",
@@ -2110,6 +2537,52 @@
                     "type": {
                         "description": "Enrollment type: NORMAL, RETAKE, or IMPROVE",
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "OpenAttendanceQrSessionRequestDto": {
+                "title": "Open Attendance QR Session Request",
+                "description": "Parameters to open a rotating dynamic QR attendance session for a scheduled class session",
+                "properties": {
+                    "attendanceDate": {
+                        "description": "Optional session attendance date in Y-m-d format (defaults to today in Asia/Ho_Chi_Minh)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lateAfterMinutes": {
+                        "description": "Minutes after opening before check-ins are marked LATE (defaults to 15)",
+                        "type": "integer",
+                        "maximum": 180,
+                        "minimum": 1
+                    },
+                    "sessionDurationMinutes": {
+                        "description": "Session validity duration in minutes (defaults to 120)",
+                        "type": "integer",
+                        "maximum": 360,
+                        "minimum": 5
+                    },
+                    "latitude": {
+                        "description": "Optional lecturer GPS latitude for geofencing",
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "description": "Optional lecturer GPS longitude for geofencing",
+                        "type": "number",
+                        "format": "float",
+                        "nullable": true
+                    },
+                    "maxDistanceMeters": {
+                        "description": "Maximum allowed distance in meters when geofence is enabled (defaults to 100)",
+                        "type": "integer",
+                        "maximum": 2000,
+                        "minimum": 10
+                    },
+                    "enforceGeofence": {
+                        "description": "Whether to enforce GPS Haversine geofencing on check-in (defaults to true when coordinates are supplied)",
+                        "type": "boolean"
                     }
                 },
                 "type": "object"
@@ -3120,6 +3593,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Attendance",
+            "description": "API endpoints for rotating dynamic QR attendance sessions and student check-in"
+        },
         {
             "name": "Classes",
             "description": "API endpoints for academic class management and auto-scheduling"

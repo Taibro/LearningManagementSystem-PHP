@@ -78,4 +78,18 @@ class ScheduleExceptionRepository extends BaseRepository implements ScheduleExce
             })
             ->get();
     }
+
+    public function isTeacherApprovedSubstituteForScheduleOnDate(int $schoolId, int $scheduleId, int $teacherId, string $date): bool
+    {
+        return $this->query()
+            ->where('school_id', $schoolId)
+            ->where('schedule_id', $scheduleId)
+            ->where('substitute_teacher_id', $teacherId)
+            ->where('status', 'APPROVED')
+            ->where(static function ($dateQuery) use ($date): void {
+                $dateQuery->whereDate('exception_date', $date)
+                    ->orWhereDate('new_date', $date);
+            })
+            ->exists();
+    }
 }

@@ -1,16 +1,25 @@
 <?php
 
+use App\Http\Controllers\Academic\AcademicCatalogController;
 use App\Http\Controllers\Academic\AttendanceController;
+use App\Http\Controllers\Academic\AttendanceManagementController;
+use App\Http\Controllers\Academic\ClassGradeController;
+use App\Http\Controllers\Academic\ClassMaterialController;
 use App\Http\Controllers\Academic\CourseClassController;
 use App\Http\Controllers\Academic\CourseRegistrationController;
+use App\Http\Controllers\Academic\EvaluationController;
+use App\Http\Controllers\Academic\StudentAcademicController;
+use App\Http\Controllers\Academic\WaitlistController;
 use App\Http\Controllers\Academic\WeeklyScheduleController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Chat\ClassChatController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Internal\TimetableWebhookController;
+use App\Http\Controllers\Lecturer\LecturerPortalController;
 use App\Http\Controllers\Notification\NotificationController;
 use App\Http\Controllers\Notification\UserDeviceController;
 use App\Http\Controllers\SchoolAdmin\BatchTimetableController;
+use App\Http\Controllers\SchoolAdmin\SchoolAdminPortalController;
 use App\Http\Controllers\Storage\FileUploadController;
 use App\Http\Controllers\Student\StudentProfileController;
 use Illuminate\Broadcasting\BroadcastController;
@@ -47,28 +56,70 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
 
         Route::middleware('auth:api')->group(function () {
             Route::get('/me', [AuthController::class, 'me'])->name('version.auth.me');
+            Route::post('/change-password', [AuthController::class, 'changePassword'])->name('version.auth.change-password');
         });
+    });
+
+    Route::middleware('auth:api')->group(function () {
+        Route::get('/semesters', [AcademicCatalogController::class, 'semesters'])->name('version.semesters.index');
+        Route::get('/courses', [AcademicCatalogController::class, 'courses'])->name('version.courses.index');
+        Route::get('/branches', [AcademicCatalogController::class, 'branches'])->name('version.branches.index');
+        Route::get('/rooms', [AcademicCatalogController::class, 'rooms'])->name('version.rooms.index');
+        Route::get('/teachers', [AcademicCatalogController::class, 'teachers'])->middleware('role:SCHOOL_ADMIN')->name('version.teachers.index');
     });
 
     Route::prefix('student')
         ->middleware(['auth:api', 'role:STUDENT'])
         ->group(function () {
+            Route::get('/overview', [StudentAcademicController::class, 'overview'])->name('version.student.overview');
             Route::get('/profile', [StudentProfileController::class, 'show'])->name('version.student.profile.show');
             Route::put('/profile', [StudentProfileController::class, 'update'])->name('version.student.profile.update');
             Route::post('/profile/avatar/upload-url', [StudentProfileController::class, 'getAvatarUploadUrl'])->name('version.student.profile.avatar.upload-url');
             Route::get('/profile/avatar/download-url', [StudentProfileController::class, 'getAvatarDownloadUrl'])->name('version.student.profile.avatar.download-url');
         });
 
-    Route::prefix('classes')
-        ->middleware(['auth:api', 'role:SCHOOL_ADMIN'])
+    Route::prefix('academic')
+        ->middleware(['auth:api', 'role:STUDENT'])
         ->group(function () {
-            Route::post('/', [CourseClassController::class, 'store'])->name('version.classes.store');
+            Route::get('/grades', [StudentAcademicController::class, 'grades'])->name('version.academic.grades');
+            Route::get('/conduct', [StudentAcademicController::class, 'conduct'])->name('version.academic.conduct');
+            Route::get('/scholarships', [StudentAcademicController::class, 'scholarships'])->name('version.academic.scholarships');
+            Route::get('/achievements', [StudentAcademicController::class, 'achievements'])->name('version.academic.achievements');
+            Route::get('/curriculum', [StudentAcademicController::class, 'curriculum'])->name('version.academic.curriculum');
+        });
+
+    Route::prefix('evaluations')
+        ->middleware(['auth:api', 'role:STUDENT'])
+        ->group(function () {
+            Route::get('/', [EvaluationController::class, 'index'])->name('version.evaluations.index');
+            Route::post('/', [EvaluationController::class, 'store'])->name('version.evaluations.store');
+        });
+
+    Route::prefix('classes')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get('/', [AcademicCatalogController::class, 'classes'])->name('version.classes.index');
+            Route::middleware('role:SCHOOL_ADMIN')->group(function () {
+                Route::post('/', [CourseClassController::class, 'store'])->name('version.classes.store');
+                Route::post('/{classId}/cancel', [AcademicCatalogController::class, 'cancelClass'])->name('version.classes.cancel');
+            });
+
+            Route::get('/{classId}/grades', [ClassGradeController::class, 'index'])->middleware('role:LECTURER,SCHOOL_ADMIN')->name('version.classes.grades.index');
+            Route::put('/{classId}/grades', [ClassGradeController::class, 'bulkUpdate'])->middleware('role:LECTURER')->name('version.classes.grades.update');
+            Route::post('/{classId}/grades/lock', [ClassGradeController::class, 'lock'])->middleware('role:LECTURER')->name('version.classes.grades.lock');
+
+            Route::get('/{classId}/materials', [ClassMaterialController::class, 'index'])->middleware('role:STUDENT,LECTURER,SCHOOL_ADMIN')->name('version.classes.materials.index');
+            Route::post('/{classId}/materials', [ClassMaterialController::class, 'store'])->middleware('role:LECTURER')->name('version.classes.materials.store');
+            Route::delete('/{classId}/materials/{materialId}', [ClassMaterialController::class, 'destroy'])->middleware('role:LECTURER')->name('version.classes.materials.destroy');
         });
 
     Route::prefix('course-registrations')
         ->middleware(['auth:api', 'role:STUDENT'])
         ->group(function () {
             Route::get('/', [CourseRegistrationController::class, 'index'])->name('version.course-registrations.index');
+            Route::get('/enrolled', [AcademicCatalogController::class, 'enrolledRegistrations'])->name('version.course-registrations.enrolled');
+            Route::post('/waitlist', [WaitlistController::class, 'store'])->name('version.course-registrations.waitlist.store');
+            Route::delete('/waitlist/{classId}', [WaitlistController::class, 'destroy'])->name('version.course-registrations.waitlist.destroy');
             Route::middleware('throttle:course-registration')->group(function () {
                 Route::post('/', [CourseRegistrationController::class, 'store'])->name('version.course-registrations.store');
                 Route::delete('/{classId}', [CourseRegistrationController::class, 'destroy'])->name('version.course-registrations.destroy');
@@ -79,11 +130,23 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
         ->middleware(['auth:api', 'role:STUDENT,LECTURER'])
         ->group(function () {
             Route::get('/weekly', [WeeklyScheduleController::class, 'weekly'])->name('version.schedules.weekly');
+            Route::get('/progress', [AcademicCatalogController::class, 'scheduleProgress'])->name('version.schedules.progress');
+            Route::get('/next-class', [AcademicCatalogController::class, 'nextClass'])->middleware('role:STUDENT')->name('version.schedules.next-class');
         });
 
     Route::prefix('attendance')
         ->middleware('auth:api')
         ->group(function () {
+            Route::get('/schedules/{scheduleId}/records', [AttendanceManagementController::class, 'records'])
+                ->middleware('role:LECTURER,SCHOOL_ADMIN')
+                ->name('version.attendance.records.index');
+            Route::put('/schedules/{scheduleId}/records/bulk', [AttendanceManagementController::class, 'bulkUpsert'])
+                ->middleware('role:LECTURER')
+                ->name('version.attendance.records.bulk');
+            Route::get('/summary', [AttendanceManagementController::class, 'summary'])
+                ->middleware('role:STUDENT,LECTURER')
+                ->name('version.attendance.summary');
+
             Route::middleware('role:LECTURER')->group(function () {
                 Route::post('/schedules/{scheduleId}/qr-session', [AttendanceController::class, 'openQrSession'])
                     ->name('version.attendance.qr-session.open');
@@ -95,6 +158,18 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
                 Route::post('/check-in', [AttendanceController::class, 'checkIn'])
                     ->name('version.attendance.check-in');
             });
+        });
+
+    Route::prefix('lecturer')
+        ->middleware(['auth:api', 'role:LECTURER'])
+        ->group(function () {
+            Route::get('/profile', [LecturerPortalController::class, 'profile'])->name('version.lecturer.profile.show');
+            Route::put('/profile', [LecturerPortalController::class, 'updateProfile'])->name('version.lecturer.profile.update');
+            Route::get('/dashboard/stats', [LecturerPortalController::class, 'dashboardStats'])->name('version.lecturer.dashboard.stats');
+            Route::get('/declarations', [LecturerPortalController::class, 'declarations'])->name('version.lecturer.declarations.index');
+            Route::post('/declarations', [LecturerPortalController::class, 'storeDeclaration'])->name('version.lecturer.declarations.store');
+            Route::get('/salaries', [LecturerPortalController::class, 'salaries'])->name('version.lecturer.salaries.index');
+            Route::get('/evaluations/dashboard', [EvaluationController::class, 'lecturerDashboard'])->name('version.lecturer.evaluations.dashboard');
         });
 
     Route::prefix('uploads')
@@ -132,6 +207,45 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
     Route::prefix('school-admin')
         ->middleware(['auth:api', 'role:SCHOOL_ADMIN'])
         ->group(function () {
+            Route::get('/dashboard/stats', [SchoolAdminPortalController::class, 'dashboardStats'])->name('version.school-admin.dashboard.stats');
+
+            Route::get('/departments', [SchoolAdminPortalController::class, 'departments']);
+            Route::post('/departments', [SchoolAdminPortalController::class, 'storeDepartment']);
+            Route::put('/departments/{id}', [SchoolAdminPortalController::class, 'updateDepartment']);
+            Route::delete('/departments/{id}', [SchoolAdminPortalController::class, 'destroyDepartment']);
+
+            Route::get('/school-branches', [SchoolAdminPortalController::class, 'branches']);
+            Route::post('/school-branches', [SchoolAdminPortalController::class, 'storeBranch']);
+            Route::put('/school-branches/{id}', [SchoolAdminPortalController::class, 'updateBranch']);
+            Route::delete('/school-branches/{id}', [SchoolAdminPortalController::class, 'destroyBranch']);
+
+            Route::get('/rooms', [SchoolAdminPortalController::class, 'rooms']);
+            Route::post('/rooms', [SchoolAdminPortalController::class, 'storeRoom']);
+            Route::put('/rooms/{id}', [SchoolAdminPortalController::class, 'updateRoom']);
+            Route::delete('/rooms/{id}', [SchoolAdminPortalController::class, 'destroyRoom']);
+
+            Route::get('/academic-years', [SchoolAdminPortalController::class, 'academicYears']);
+            Route::post('/academic-years', [SchoolAdminPortalController::class, 'storeAcademicYear']);
+            Route::put('/academic-years/{id}', [SchoolAdminPortalController::class, 'updateAcademicYear']);
+            Route::delete('/academic-years/{id}', [SchoolAdminPortalController::class, 'destroyAcademicYear']);
+
+            Route::get('/semesters', [SchoolAdminPortalController::class, 'semesters']);
+            Route::post('/semesters', [SchoolAdminPortalController::class, 'storeSemester']);
+            Route::put('/semesters/{id}', [SchoolAdminPortalController::class, 'updateSemester']);
+            Route::delete('/semesters/{id}', [SchoolAdminPortalController::class, 'destroySemester']);
+
+            Route::get('/courses', [SchoolAdminPortalController::class, 'courses']);
+            Route::post('/courses', [SchoolAdminPortalController::class, 'storeCourse']);
+            Route::put('/courses/{id}', [SchoolAdminPortalController::class, 'updateCourse']);
+            Route::delete('/courses/{id}', [SchoolAdminPortalController::class, 'destroyCourse']);
+
+            Route::get('/users', [SchoolAdminPortalController::class, 'users']);
+            Route::patch('/users/{id}/status', [SchoolAdminPortalController::class, 'updateUserStatus']);
+            Route::get('/students', [SchoolAdminPortalController::class, 'students']);
+            Route::get('/teachers', [SchoolAdminPortalController::class, 'teachers']);
+            Route::get('/enrollments', [SchoolAdminPortalController::class, 'enrollments']);
+            Route::post('/notifications/broadcast', [SchoolAdminPortalController::class, 'broadcastNotification']);
+
             Route::post('/semesters/{semesterId}/batch-generate', [BatchTimetableController::class, 'generate'])
                 ->name('version.school-admin.semesters.batch-generate');
 

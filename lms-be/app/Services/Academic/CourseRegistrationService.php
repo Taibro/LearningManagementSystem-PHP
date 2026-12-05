@@ -21,6 +21,7 @@ use App\Models\Student;
 use App\Models\TuitionInvoice;
 use App\Models\User;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
+use App\Services\Academic\WaitlistService;
 use App\Services\Chat\ClassChatSyncService;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use App\Services\Contracts\CourseRegistrationServiceInterface;
@@ -436,6 +437,13 @@ class CourseRegistrationService implements CourseRegistrationServiceInterface
                 schoolId: $schoolId,
                 classId: (int) $result['class']->id,
                 studentUserId: (int) $actor->id,
+            );
+
+            app(WaitlistService::class)->notifyNextInLine(
+                schoolId: $schoolId,
+                classUuid: $normalizedClassUuid,
+                classCode: (string) $result['class']->code,
+                className: (string) ($result['class']->name ?: $result['class']->code),
             );
 
             return new CancelCourseRegistrationResponseDto(

@@ -483,4 +483,23 @@ class AuthController extends Controller
             token: $this->authCookieService->extractAccessToken($request),
         ));
     }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'currentPassword' => ['required', 'string'],
+            'newPassword' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
+        ]);
+
+        return response()->json(
+            $this->authService->changePassword(
+                user: $user,
+                currentPassword: (string) $validated['currentPassword'],
+                newPassword: (string) $validated['newPassword'],
+            )
+        );
+    }
 }

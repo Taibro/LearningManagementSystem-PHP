@@ -90,4 +90,9 @@ interface AuthServiceInterface
      * @param  array<int, string>  $roles
      */
     public function resolvePrimaryRole(array $roles): string;
+
+    /**
+     * Change authenticated user password via identity provider (Keycloak).
+     */
+    public function changePassword(User $user, string $currentPassword, string $newPassword): MessageResponseDto;
 }

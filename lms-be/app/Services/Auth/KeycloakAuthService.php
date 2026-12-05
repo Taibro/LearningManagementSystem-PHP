@@ -447,6 +447,41 @@ class KeycloakAuthService implements AuthServiceInterface
         return new MessageResponseDto('Đã đăng xuất thành công.');
     }
 
+    public function changePassword(User $user, string $currentPassword, string $newPassword): MessageResponseDto
+    {
+        if (empty($user->keycloak_id)) {
+            throw ValidationException::withMessages([
+                'currentPassword' => ['Tài khoản này chưa được liên kết với Keycloak.'],
+            ]);
+        }
+
+        $verified = $this->requestTokenWithPassword((string) $user->email, $currentPassword);
+        if ($verified === null) {
+            throw ValidationException::withMessages([
+                'currentPassword' => ['Mật khẩu hiện tại không chính xác.'],
+            ]);
+        }
+
+        $adminToken = $this->getKeycloakAdminToken();
+        $baseUrl = config('keycloak.base_url');
+        $realm = config('keycloak.realm', 'lms');
+
+        $resp = Http::withToken($adminToken)
+            ->timeout((int) config('keycloak.http_timeout', 10))
+            ->withOptions(['verify' => (bool) config('keycloak.verify_ssl', true)])
+            ->put("{$baseUrl}/admin/realms/{$realm}/users/{$user->keycloak_id}/reset-password", [
+                'type' => 'password',
+                'value' => $newPassword,
+                'temporary' => false,
+            ]);
+
+        if (! $resp->successful()) {
+            throw new RuntimeException('Không thể cập nhật mật khẩu trên Keycloak lúc này.');
+        }
+
+        return new MessageResponseDto('Đổi mật khẩu thành công.');
+    }
+
     /**
      * Map authenticated User model and loaded profiles into UserProfileResponseDto.
      */

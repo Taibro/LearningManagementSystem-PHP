@@ -1,0 +1,36 @@
+name: LMS Solver -> Modal
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "lms-solver/**"
+      - ".github/workflows/solver-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: lms-solver-deploy
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run solver unit tests
+        working-directory: lms-solver
+        run: uv run --python 3.11 pytest -v
+
+      - name: Deploy solver to Modal
+        working-directory: lms-solver
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: uv run --python 3.11 modal deploy modal_app.py

@@ -7,8 +7,13 @@ use App\Services\Auth\KeycloakAuthService;
 use App\Services\Auth\KeycloakJwksService;
 use App\Services\Auth\KeycloakJwtGuard;
 use App\Services\Academic\AcademicClassService;
+use App\Services\Academic\Cache\ArrayClassSlotStore;
+use App\Services\Academic\Cache\RedisClassSlotStore;
+use App\Services\Academic\CourseRegistrationService;
 use App\Services\Contracts\AcademicClassServiceInterface;
 use App\Services\Contracts\AuthServiceInterface;
+use App\Services\Contracts\ClassSlotStoreInterface;
+use App\Services\Contracts\CourseRegistrationServiceInterface;
 use App\Services\Contracts\FileStorageServiceInterface;
 use App\Services\Database\PostgresContextService;
 use App\Services\Storage\R2FileStorageService;
@@ -37,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AuthServiceInterface::class, KeycloakAuthService::class);
         $this->app->bind(FileStorageServiceInterface::class, R2FileStorageService::class);
         $this->app->bind(AcademicClassServiceInterface::class, AcademicClassService::class);
+        $this->app->bind(CourseRegistrationServiceInterface::class, CourseRegistrationService::class);
+
+        $this->app->singleton(ClassSlotStoreInterface::class, static function (): ClassSlotStoreInterface {
+            return config('academic.slot_store_driver', 'redis') === 'array'
+                ? new ArrayClassSlotStore
+                : new RedisClassSlotStore;
+        });
     }
 
     /**
@@ -86,6 +98,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', function (Request $request) {
             return Limit::perMinute(20)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('course-registration', function (Request $request) {
+            return Limit::perMinute(30)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\CourseClass;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * @extends BaseRepository<CourseClass>
@@ -21,6 +22,54 @@ class CourseClassRepository extends BaseRepository implements CourseClassReposit
             ->where('school_id', $schoolId)
             ->whereRaw('UPPER(code) = ?', [strtoupper(trim($code))])
             ->exists();
+    }
+
+    public function findByUuidInSchool(string $uuid, int $schoolId): ?CourseClass
+    {
+        return $this->query()
+            ->with(['course', 'semester', 'teacher.user', 'schedules.room.school_branch'])
+            ->where('school_id', $schoolId)
+            ->where('classes_id', strtolower(trim($uuid)))
+            ->first();
+    }
+
+    public function findByUuidInSchoolForUpdate(string $uuid, int $schoolId): ?CourseClass
+    {
+        return $this->query()
+            ->with(['course', 'semester', 'schedules'])
+            ->where('school_id', $schoolId)
+            ->where('classes_id', strtolower(trim($uuid)))
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function findOpenClassesBySemesterInSchool(int $schoolId, int $semesterId): Collection
+    {
+        return $this->query()
+            ->with(['course', 'teacher.user', 'schedules.room.school_branch'])
+            ->withCount(['enrollments as enrolled_count' => static function ($query): void {
+                $query->where('status', 'ENROLLED');
+            }])
+            ->where('school_id', $schoolId)
+            ->where('semester_id', $semesterId)
+            ->whereIn('status', ['UPCOMING', 'ONGOING'])
+            ->orderBy('code')
+            ->get();
+    }
+
+    public function findAllOpenClasses(?int $schoolId = null): Collection
+    {
+        $query = $this->query()
+            ->with(['enrollments' => static function ($q): void {
+                $q->where('status', 'ENROLLED')->with('student');
+            }])
+            ->whereIn('status', ['UPCOMING', 'ONGOING']);
+
+        if ($schoolId !== null) {
+            $query->where('school_id', $schoolId);
+        }
+
+        return $query->orderBy('school_id')->orderBy('id')->get();
     }
 
     public function getTeacherIdsWhoTaughtCourse(int $schoolId, int $courseId, array $teacherIds): array

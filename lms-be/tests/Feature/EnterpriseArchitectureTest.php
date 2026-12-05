@@ -5,6 +5,7 @@ use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
 use App\Repositories\Contracts\CourseRepositoryInterface;
+use App\Repositories\Contracts\EnrollmentRepositoryInterface;
 use App\Repositories\Contracts\ImageUploadRepositoryInterface;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
@@ -16,6 +17,7 @@ use App\Repositories\Contracts\SchoolRepositoryInterface;
 use App\Repositories\Contracts\SemesterRepositoryInterface;
 use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
+use App\Repositories\Contracts\TuitionInvoiceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\UserRoleRepositoryInterface;
 use App\Repositories\Eloquent\BaseRepository;
@@ -44,7 +46,9 @@ test('RepositoryWrapperInterface resolves as scoped Unit of Work and lazy-loads 
         ->and($wrapperA->classTeachers())->toBeInstanceOf(ClassTeacherRepositoryInterface::class)
         ->and($wrapperA->schedules())->toBeInstanceOf(ScheduleRepositoryInterface::class)
         ->and($wrapperA->auditLogs())->toBeInstanceOf(AuditLogRepositoryInterface::class)
-        ->and($wrapperA->notifications())->toBeInstanceOf(NotificationRepositoryInterface::class);
+        ->and($wrapperA->notifications())->toBeInstanceOf(NotificationRepositoryInterface::class)
+        ->and($wrapperA->enrollments())->toBeInstanceOf(EnrollmentRepositoryInterface::class)
+        ->and($wrapperA->tuitionInvoices())->toBeInstanceOf(TuitionInvoiceRepositoryInterface::class);
 });
 
 test('All repositories default to null (RLS) connection and asSystemOwner scopes override safely', function () {
@@ -67,6 +71,8 @@ test('All repositories default to null (RLS) connection and asSystemOwner scopes
         $wrapper->schedules(),
         $wrapper->auditLogs(),
         $wrapper->notifications(),
+        $wrapper->enrollments(),
+        $wrapper->tuitionInvoices(),
     ] as $repo) {
         $prop = new ReflectionProperty($repo, 'connection');
         expect($prop->getValue($repo))->toBeNull();

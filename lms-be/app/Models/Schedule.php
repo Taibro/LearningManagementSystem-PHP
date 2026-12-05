@@ -96,7 +96,10 @@ class Schedule extends Model
 		return $this->belongsTo(CourseClass::class, 'class_id');
 	}
 
-	public function room()
+	/**
+	 * @return BelongsTo<Room, $this>
+	 */
+	public function room(): BelongsTo
 	{
 		return $this->belongsTo(Room::class);
 	}

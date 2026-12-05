@@ -8,8 +8,8 @@ use App\Models\Notification;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\Contracts\AcademicClassServiceInterface;
+use App\Services\Contracts\ClassSlotStoreInterface;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -599,7 +599,7 @@ test('POST /api/v1/classes creates class with manual teacher UUID, generates THE
         ->and(Schedule::query()->count())->toBe(2)
         ->and(AuditLog::query()->where('action', 'CLASS_CREATED')->count())->toBe(1)
         ->and(Notification::query()->where('notification_type', 'GENERAL')->where('recipient_user_id', 2)->count())->toBe(1)
-        ->and(Cache::get('class:slots:' . $data['id']))->toBe(60);
+        ->and(app(ClassSlotStoreInterface::class)->getAvailableSlots($data['id']))->toBe(60);
 
     // Duplicate code check
     $this->actingAs($admin, 'api')

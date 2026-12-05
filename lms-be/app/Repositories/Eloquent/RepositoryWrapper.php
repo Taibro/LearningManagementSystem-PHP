@@ -6,6 +6,7 @@ use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\ClassTeacherRepositoryInterface;
 use App\Repositories\Contracts\CourseClassRepositoryInterface;
 use App\Repositories\Contracts\CourseRepositoryInterface;
+use App\Repositories\Contracts\EnrollmentRepositoryInterface;
 use App\Repositories\Contracts\ImageUploadRepositoryInterface;
 use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
@@ -17,6 +18,7 @@ use App\Repositories\Contracts\SchoolRepositoryInterface;
 use App\Repositories\Contracts\SemesterRepositoryInterface;
 use App\Repositories\Contracts\StudentRepositoryInterface;
 use App\Repositories\Contracts\TeacherRepositoryInterface;
+use App\Repositories\Contracts\TuitionInvoiceRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Contracts\UserRoleRepositoryInterface;
 use Closure;
@@ -56,6 +58,10 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     private ?AuditLogRepositoryInterface $auditLogRepository = null;
 
     private ?NotificationRepositoryInterface $notificationRepository = null;
+
+    private ?EnrollmentRepositoryInterface $enrollmentRepository = null;
+
+    private ?TuitionInvoiceRepositoryInterface $tuitionInvoiceRepository = null;
 
     public function __construct(
         private readonly Container $container,
@@ -139,6 +145,16 @@ class RepositoryWrapper implements RepositoryWrapperInterface
     public function notifications(): NotificationRepositoryInterface
     {
         return $this->notificationRepository ??= $this->container->make(NotificationRepositoryInterface::class);
+    }
+
+    public function enrollments(): EnrollmentRepositoryInterface
+    {
+        return $this->enrollmentRepository ??= $this->container->make(EnrollmentRepositoryInterface::class);
+    }
+
+    public function tuitionInvoices(): TuitionInvoiceRepositoryInterface
+    {
+        return $this->tuitionInvoiceRepository ??= $this->container->make(TuitionInvoiceRepositoryInterface::class);
     }
 
     public function transaction(Closure $callback, ?string $connection = null): mixed

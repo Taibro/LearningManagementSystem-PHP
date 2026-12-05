@@ -30,6 +30,7 @@ class SlotItem(BaseModel):
     day_of_week: int = Field(ge=2, le=8)
     start_period: int = Field(ge=1)
     end_period: int = Field(ge=1)
+    penalty: int = Field(default=0, ge=0)
 
 
 class SolveRequest(BaseModel):
@@ -92,15 +93,16 @@ def run_cpsat_solver(req: SolveRequest) -> dict[str, Any]:
                 if str(teacher.id) not in eligible_teachers:
                     continue
 
-                for s_idx, _slot in enumerate(req.slots):
+                for s_idx, slot in enumerate(req.slots):
                     var = model.NewBoolVar(f"x_{c_idx}_{r_idx}_{t_idx}_{s_idx}")
                     x[(c_idx, r_idx, t_idx, s_idx)] = var
                     class_vars[c_idx].append(var)
                     room_slot_vars.setdefault((r_idx, s_idx), []).append(var)
                     teacher_slot_vars.setdefault((t_idx, s_idx), []).append(var)
                     teacher_vars[t_idx].append(var)
-                    if waste_penalty > 0:
-                        objective_terms.append(var * waste_penalty)
+                    total_penalty = waste_penalty + slot.penalty
+                    if total_penalty > 0:
+                        objective_terms.append(var * total_penalty)
 
         # Hard constraint 1: each class is assigned at most once, or marked unscheduled.
         if class_vars[c_idx]:
@@ -163,10 +165,17 @@ def run_cpsat_solver(req: SolveRequest) -> dict[str, Any]:
     else:
         unscheduled_class_ids = [cls.id for cls in req.classes]
 
+    objective_cost = (
+        int(round(solver.ObjectiveValue()))
+        if status_code in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+        else None
+    )
+
     return {
         "job_id": req.job_id,
         "semester_id": req.semester_id,
         "status": status_label,
+        "objective_cost": objective_cost,
         "wall_time_seconds": round(solver.WallTime(), 3),
         "assignments": assignments,
         "unscheduled_class_ids": unscheduled_class_ids,

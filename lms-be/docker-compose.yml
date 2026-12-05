@@ -90,6 +90,40 @@ services:
     mem_limit: 128m
     networks: [lms_net]
 
+  lms_queue:
+    image: ghcr.io/${GHCR_OWNER}/lms-backend:${IMAGE_TAG:-latest}
+    container_name: lms_queue
+    restart: unless-stopped
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --queue=notifications,default
+      - --sleep=3
+      - --tries=3
+      - --backoff=10,30,60
+      - --max-time=3600
+    env_file: [.env]
+    depends_on:
+      lms_db: { condition: service_healthy }
+      lms_redis: { condition: service_healthy }
+    volumes: [lms_storage:/var/www/html/storage/app]
+    mem_limit: 256m
+    networks: [lms_net]
+
+  lms_reverb:
+    image: ghcr.io/${GHCR_OWNER}/lms-backend:${IMAGE_TAG:-latest}
+    container_name: lms_reverb
+    restart: unless-stopped
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8084"]
+    ports: ["127.0.0.1:8084:8084"]
+    env_file: [.env]
+    depends_on:
+      lms_redis: { condition: service_healthy }
+    mem_limit: 192m
+    networks: [lms_net]
+
 volumes:
   lms_pg_data:
   lms_redis_data:

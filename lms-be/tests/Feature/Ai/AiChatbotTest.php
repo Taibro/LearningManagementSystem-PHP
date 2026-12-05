@@ -16,7 +16,7 @@ function setupAiChatbotSqliteSchema(): void
     DB::purge('sqlite');
 
     Config::set('services.gemini.api_key', 'test-gemini-key');
-    Config::set('services.gemini.model', 'gemini-2.5-flash');
+    Config::set('services.gemini.model', 'gemini-3.5-flash-lite');
     Config::set('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta');
 
     $schema = Schema::connection('sqlite');

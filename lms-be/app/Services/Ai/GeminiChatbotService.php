@@ -177,7 +177,7 @@ final class GeminiChatbotService
      */
     private function callGemini(string $apiKey, array $contents, RoleAiToolsInterface $tools): array
     {
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $timeout = (int) config('services.gemini.timeout', 25);
         $url = "{$baseUrl}/models/{$model}:generateContent";
@@ -222,10 +222,12 @@ final class GeminiChatbotService
         }
 
         if (! $res->successful()) {
+            $upstreamMsg = data_get($res->json(), 'error.message');
             Log::warning('Gemini API returned non-2xx status', [
                 'status' => $res->status(),
                 'model' => $model,
                 'role' => $tools->role(),
+                'error' => is_string($upstreamMsg) ? $upstreamMsg : null,
             ]);
             throw new AiServiceException('Trợ lý AI tạm thời không phản hồi được, vui lòng thử lại sau.', 503);
         }

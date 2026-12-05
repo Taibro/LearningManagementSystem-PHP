@@ -7,11 +7,16 @@ use App\Services\Auth\KeycloakAuthService;
 use App\Services\Auth\KeycloakJwksService;
 use App\Services\Auth\KeycloakJwtGuard;
 use App\Services\Academic\AcademicClassService;
+use App\Services\Academic\AttendanceQrService;
+use App\Services\Academic\Cache\ArrayAttendanceQrStore;
 use App\Services\Academic\Cache\ArrayClassSlotStore;
+use App\Services\Academic\Cache\RedisAttendanceQrStore;
 use App\Services\Academic\Cache\RedisClassSlotStore;
 use App\Services\Academic\CourseRegistrationService;
 use App\Services\Academic\WeeklyScheduleService;
 use App\Services\Contracts\AcademicClassServiceInterface;
+use App\Services\Contracts\AttendanceQrServiceInterface;
+use App\Services\Contracts\AttendanceQrStoreInterface;
 use App\Services\Contracts\AuthServiceInterface;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use App\Services\Contracts\CourseRegistrationServiceInterface;
@@ -46,11 +51,18 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AcademicClassServiceInterface::class, AcademicClassService::class);
         $this->app->bind(CourseRegistrationServiceInterface::class, CourseRegistrationService::class);
         $this->app->bind(WeeklyScheduleServiceInterface::class, WeeklyScheduleService::class);
+        $this->app->bind(AttendanceQrServiceInterface::class, AttendanceQrService::class);
 
         $this->app->singleton(ClassSlotStoreInterface::class, static function (): ClassSlotStoreInterface {
             return config('academic.slot_store_driver', 'redis') === 'array'
                 ? new ArrayClassSlotStore
                 : new RedisClassSlotStore;
+        });
+
+        $this->app->singleton(AttendanceQrStoreInterface::class, static function (): AttendanceQrStoreInterface {
+            return config('academic.slot_store_driver', 'redis') === 'array'
+                ? new ArrayAttendanceQrStore
+                : new RedisAttendanceQrStore;
         });
     }
 
@@ -105,6 +117,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('course-registration', function (Request $request) {
             return Limit::perMinute(30)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        });
+
+        RateLimiter::for('attendance-checkin', function (Request $request) {
+            return Limit::perMinute(20)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
     }
 

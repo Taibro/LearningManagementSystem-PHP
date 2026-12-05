@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 interface ScheduleRepositoryInterface extends BaseRepositoryInterface
 {
+    public function findByUuidInSchool(string $uuid, int $schoolId): ?Schedule;
+
     /**
      * Find active schedules in the school whose effective date window overlaps [effectiveFrom, effectiveTo].
      *

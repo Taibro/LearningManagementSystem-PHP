@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Academic\AttendanceController;
 use App\Http\Controllers\Academic\CourseClassController;
 use App\Http\Controllers\Academic\CourseRegistrationController;
 use App\Http\Controllers\Academic\WeeklyScheduleController;
@@ -72,6 +73,22 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
         ->middleware(['auth:api', 'role:STUDENT,LECTURER'])
         ->group(function () {
             Route::get('/weekly', [WeeklyScheduleController::class, 'weekly'])->name('version.schedules.weekly');
+        });
+
+    Route::prefix('attendance')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::middleware('role:LECTURER')->group(function () {
+                Route::post('/schedules/{scheduleId}/qr-session', [AttendanceController::class, 'openQrSession'])
+                    ->name('version.attendance.qr-session.open');
+                Route::get('/schedules/{scheduleId}/qr-token', [AttendanceController::class, 'getQrToken'])
+                    ->name('version.attendance.qr-token.show');
+            });
+
+            Route::middleware(['role:STUDENT', 'throttle:attendance-checkin'])->group(function () {
+                Route::post('/check-in', [AttendanceController::class, 'checkIn'])
+                    ->name('version.attendance.check-in');
+            });
         });
 
     Route::prefix('uploads')

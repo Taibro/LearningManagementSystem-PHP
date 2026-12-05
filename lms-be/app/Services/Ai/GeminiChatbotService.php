@@ -68,6 +68,10 @@ final class GeminiChatbotService
                     continue;
                 }
                 if (isset($part['functionCall']) && is_array($part['functionCall'])) {
+                    $normalizedCall = $part['functionCall'];
+                    $rawArgs = $normalizedCall['args'] ?? [];
+                    $normalizedCall['args'] = (object) (is_array($rawArgs) ? $rawArgs : []);
+                    $part['functionCall'] = $normalizedCall;
                     $functionCallParts[] = $part;
                 } elseif (isset($part['text']) && is_string($part['text']) && trim($part['text']) !== '') {
                     $textChunks[] = trim($part['text']);
@@ -89,17 +93,22 @@ final class GeminiChatbotService
             /** @var list<array<string, mixed>> $functionResponseParts */
             $functionResponseParts = [];
             foreach ($functionCallParts as $callPart) {
-                $fnName = (string) ($callPart['functionCall']['name'] ?? '');
-                $fnArgs = is_array($callPart['functionCall']['args'] ?? null)
-                    ? $callPart['functionCall']['args']
-                    : [];
+                $fnCall = is_array($callPart['functionCall'] ?? null) ? $callPart['functionCall'] : [];
+                $fnName = (string) ($fnCall['name'] ?? '');
+                $rawFnArgs = $fnCall['args'] ?? [];
+                $fnArgs = is_object($rawFnArgs) ? (array) $rawFnArgs : (is_array($rawFnArgs) ? $rawFnArgs : []);
 
                 $toolResult = $tools->execute($fnName, $fnArgs, $schoolId, $userId);
+                $responsePayload = [
+                    'name' => $fnName,
+                    'response' => (object) $toolResult,
+                ];
+                if (isset($fnCall['id']) && is_string($fnCall['id']) && $fnCall['id'] !== '') {
+                    $responsePayload['id'] = $fnCall['id'];
+                }
+
                 $functionResponseParts[] = [
-                    'functionResponse' => [
-                        'name' => $fnName,
-                        'response' => $toolResult,
-                    ],
+                    'functionResponse' => $responsePayload,
                 ];
             }
 

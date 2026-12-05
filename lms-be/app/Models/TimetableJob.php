@@ -109,4 +109,3 @@ class TimetableJob extends Model
         return $this->hasMany(TimetableDraftItem::class, 'job_id');
     }
 }
-

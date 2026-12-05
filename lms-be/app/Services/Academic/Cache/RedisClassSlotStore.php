@@ -243,6 +243,82 @@ LUA;
         }
     }
 
+    public function invalidateLecturerScheduleCache(string $teacherUuid): void
+    {
+        $normalizedTeacher = strtolower(trim($teacherUuid));
+
+        try {
+            $this->evalLua(
+                self::LUA_INVALIDATE_PATTERN,
+                0,
+                $this->prefixedKey("schedule:lecturer:{$normalizedTeacher}:*"),
+            );
+        } catch (Throwable $e) {
+            Log::warning('RedisClassSlotStore::invalidateLecturerScheduleCache failed', [
+                'teacherUuid' => $normalizedTeacher,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function getWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart): ?array
+    {
+        $rawKey = $this->weeklyScheduleKey($role, $ownerUuid, $weekStart);
+
+        try {
+            $raw = $this->evalLua(
+                "return redis.call('GET', KEYS[1])",
+                1,
+                $this->luaKey($rawKey),
+            );
+
+            if (! is_string($raw) || $raw === '') {
+                return null;
+            }
+
+            $decoded = json_decode($raw, true);
+
+            return is_array($decoded) ? $decoded : null;
+        } catch (Throwable $e) {
+            Log::warning('RedisClassSlotStore::getWeeklyScheduleCache failed', [
+                'key' => $rawKey,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    public function putWeeklyScheduleCache(string $role, string $ownerUuid, string $weekStart, array $payload, int $ttlSeconds = 900): void
+    {
+        $rawKey = $this->weeklyScheduleKey($role, $ownerUuid, $weekStart);
+
+        try {
+            $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE);
+            if (! is_string($encoded)) {
+                return;
+            }
+
+            $this->evalLua(
+                "return redis.call('SET', KEYS[1], ARGV[1], 'EX', tonumber(ARGV[2]))",
+                1,
+                $this->luaKey($rawKey),
+                $encoded,
+                (string) max(1, $ttlSeconds),
+            );
+        } catch (Throwable $e) {
+            Log::warning('RedisClassSlotStore::putWeeklyScheduleCache failed', [
+                'key' => $rawKey,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    private function weeklyScheduleKey(string $role, string $ownerUuid, string $weekStart): string
+    {
+        return sprintf('schedule:%s:%s:%s', strtolower(trim($role)), strtolower(trim($ownerUuid)), trim($weekStart));
+    }
+
     private function evalLua(string $script, int $numberOfKeys, string ...$arguments): mixed
     {
         $connection = $this->connection();

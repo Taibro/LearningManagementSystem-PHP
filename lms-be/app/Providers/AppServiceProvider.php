@@ -10,10 +10,12 @@ use App\Services\Academic\AcademicClassService;
 use App\Services\Academic\Cache\ArrayClassSlotStore;
 use App\Services\Academic\Cache\RedisClassSlotStore;
 use App\Services\Academic\CourseRegistrationService;
+use App\Services\Academic\WeeklyScheduleService;
 use App\Services\Contracts\AcademicClassServiceInterface;
 use App\Services\Contracts\AuthServiceInterface;
 use App\Services\Contracts\ClassSlotStoreInterface;
 use App\Services\Contracts\CourseRegistrationServiceInterface;
+use App\Services\Contracts\WeeklyScheduleServiceInterface;
 use App\Services\Contracts\FileStorageServiceInterface;
 use App\Services\Database\PostgresContextService;
 use App\Services\Storage\R2FileStorageService;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FileStorageServiceInterface::class, R2FileStorageService::class);
         $this->app->bind(AcademicClassServiceInterface::class, AcademicClassService::class);
         $this->app->bind(CourseRegistrationServiceInterface::class, CourseRegistrationService::class);
+        $this->app->bind(WeeklyScheduleServiceInterface::class, WeeklyScheduleService::class);
 
         $this->app->singleton(ClassSlotStoreInterface::class, static function (): ClassSlotStoreInterface {
             return config('academic.slot_store_driver', 'redis') === 'array'

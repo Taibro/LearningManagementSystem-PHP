@@ -16,4 +16,18 @@ interface ScheduleRepositoryInterface extends BaseRepositoryInterface
      * @return Collection<int, Schedule>
      */
     public function findActiveOverlappingInSchool(int $schoolId, string $effectiveFrom, string $effectiveTo): Collection;
+
+    /**
+     * Find active recurring schedules for a student's ENROLLED/COMPLETED classes overlapping [weekStart, weekEnd].
+     *
+     * @return Collection<int, Schedule>
+     */
+    public function findActiveForStudentInWindow(int $schoolId, int $studentId, string $weekStart, string $weekEnd): Collection;
+
+    /**
+     * Find active recurring schedules for a lecturer's assigned classes (primary or co-teacher) overlapping [weekStart, weekEnd].
+     *
+     * @return Collection<int, Schedule>
+     */
+    public function findActiveForLecturerInWindow(int $schoolId, int $teacherId, string $weekStart, string $weekEnd): Collection;
 }

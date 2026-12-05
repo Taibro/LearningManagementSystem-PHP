@@ -398,6 +398,103 @@
                 ]
             }
         },
+        "/api/{version}/schedules/weekly": {
+            "get": {
+                "tags": [
+                    "Schedules"
+                ],
+                "summary": "Get projected Monday-to-Sunday weekly schedule with approved exceptions and Redis cache",
+                "description": "Projects the authenticated student or lecturer weekly timetable in Asia/Ho_Chi_Minh timezone, overlaying approved schedule exceptions (CANCELLED, ROOM_CHANGED, TEACHER_CHANGED, RESCHEDULED, and substitute teaching) with 15-minute Redis caching.",
+                "operationId": "getWeeklySchedule",
+                "parameters": [
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "API version (e.g. v1)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Any date within the target week in Y-m-d format (defaults to today in Asia/Ho_Chi_Minh)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "view",
+                        "in": "query",
+                        "description": "Optional role perspective (STUDENT or LECTURER) when the user holds multiple roles",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Weekly schedule projected successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WeeklyScheduleResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden (requires STUDENT or LECTURER role)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Student or lecturer profile not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid query parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponseDto"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/{version}/schools/active": {
             "get": {
                 "tags": [
@@ -1982,6 +2079,23 @@
                 },
                 "type": "object"
             },
+            "GetWeeklyScheduleRequestDto": {
+                "title": "Get Weekly Schedule Request",
+                "description": "Query parameters for projecting the authenticated user weekly schedule",
+                "properties": {
+                    "date": {
+                        "description": "Optional target date in Y-m-d format (defaults to today in Asia/Ho_Chi_Minh)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "view": {
+                        "description": "Optional schedule perspective (STUDENT or LECTURER) when user holds multiple roles",
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "ListAvailableClassesRequestDto": {
                 "title": "List Available Classes Request",
                 "description": "Query parameters to list open classes for course registration by semester UUID and enrollment type",
@@ -2079,6 +2193,143 @@
                     },
                     "status": {
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "WeeklyScheduleResponseDto": {
+                "title": "Weekly Schedule Response",
+                "description": "Projected Monday-to-Sunday weekly schedule with approved exception overlays and UUID identifiers",
+                "properties": {
+                    "role": {
+                        "description": "Resolved schedule role: STUDENT or LECTURER",
+                        "type": "string"
+                    },
+                    "ownerId": {
+                        "description": "Public UUID of the owner (students.students_id or teachers.teachers_id)",
+                        "type": "string"
+                    },
+                    "ownerCode": {
+                        "description": "Student code or teacher code",
+                        "type": "string"
+                    },
+                    "ownerName": {
+                        "type": "string"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "weekStart": {
+                        "description": "Week start date (Monday, Y-m-d)",
+                        "type": "string"
+                    },
+                    "weekEnd": {
+                        "description": "Week end date (Sunday, Y-m-d)",
+                        "type": "string"
+                    },
+                    "cached": {
+                        "description": "Whether this response was served from Redis cache",
+                        "type": "boolean"
+                    },
+                    "totalSessions": {
+                        "type": "integer"
+                    },
+                    "sessions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeeklyScheduleSessionDto"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "WeeklyScheduleSessionDto": {
+                "title": "Weekly Schedule Session",
+                "description": "Single projected schedule session in a week with exception overlay metadata and UUID identifiers",
+                "properties": {
+                    "scheduleId": {
+                        "description": "Public UUID of the schedule (schedules.schedules_id)",
+                        "type": "string"
+                    },
+                    "classId": {
+                        "description": "Public UUID of the class (classes.classes_id)",
+                        "type": "string"
+                    },
+                    "classCode": {
+                        "type": "string"
+                    },
+                    "className": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "course": {
+                        "$ref": "#/components/schemas/CourseSummaryDto"
+                    },
+                    "teacher": {
+                        "$ref": "#/components/schemas/TeacherBriefDto"
+                    },
+                    "roomId": {
+                        "description": "Public UUID of the effective room (rooms.rooms_id)",
+                        "type": "string"
+                    },
+                    "roomCode": {
+                        "type": "string"
+                    },
+                    "roomName": {
+                        "type": "string"
+                    },
+                    "roomType": {
+                        "type": "string"
+                    },
+                    "branchId": {
+                        "description": "Public UUID of the campus branch (school_branches.school_branches_id)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "date": {
+                        "description": "Concrete session date (Y-m-d)",
+                        "type": "string"
+                    },
+                    "dayOfWeek": {
+                        "description": "Day of week (2=Monday .. 8=Sunday)",
+                        "type": "integer"
+                    },
+                    "startPeriod": {
+                        "type": "integer"
+                    },
+                    "endPeriod": {
+                        "type": "integer"
+                    },
+                    "startTime": {
+                        "type": "string"
+                    },
+                    "endTime": {
+                        "type": "string"
+                    },
+                    "sessionType": {
+                        "description": "Session type: THEORY, PRACTICE, EXAM, or OTHER",
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "Projection status: NORMAL, MODIFIED, CANCELLED, RESCHEDULED_FROM, RESCHEDULED_TO, or SUBSTITUTE",
+                        "type": "string"
+                    },
+                    "isSubstitute": {
+                        "type": "boolean"
+                    },
+                    "exceptionId": {
+                        "description": "Public UUID of applied schedule exception (schedule_exceptions.schedule_exceptions_id)",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "exceptionType": {
+                        "description": "Applied exception type: CANCELLED, RESCHEDULED, ROOM_CHANGED, or TEACHER_CHANGED",
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "exceptionReason": {
+                        "type": "string",
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -2876,6 +3127,10 @@
         {
             "name": "Course Registrations",
             "description": "API endpoints for student course registration with Redis + PostgreSQL concurrency protection"
+        },
+        {
+            "name": "Schedules",
+            "description": "API endpoints for weekly study and teaching schedule projection"
         },
         {
             "name": "Authentication",

@@ -12,6 +12,7 @@ use App\Repositories\Contracts\NotificationRepositoryInterface;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Repositories\Contracts\RoleRepositoryInterface;
 use App\Repositories\Contracts\RoomRepositoryInterface;
+use App\Repositories\Contracts\ScheduleExceptionRepositoryInterface;
 use App\Repositories\Contracts\ScheduleRepositoryInterface;
 use App\Repositories\Contracts\SchoolBranchRepositoryInterface;
 use App\Repositories\Contracts\SchoolRepositoryInterface;
@@ -31,6 +32,7 @@ use App\Repositories\Eloquent\NotificationRepository;
 use App\Repositories\Eloquent\RepositoryWrapper;
 use App\Repositories\Eloquent\RoleRepository;
 use App\Repositories\Eloquent\RoomRepository;
+use App\Repositories\Eloquent\ScheduleExceptionRepository;
 use App\Repositories\Eloquent\ScheduleRepository;
 use App\Repositories\Eloquent\SchoolBranchRepository;
 use App\Repositories\Eloquent\SchoolRepository;
@@ -68,6 +70,7 @@ class RepositoryServiceProvider extends ServiceProvider
         NotificationRepositoryInterface::class => NotificationRepository::class,
         EnrollmentRepositoryInterface::class => EnrollmentRepository::class,
         TuitionInvoiceRepositoryInterface::class => TuitionInvoiceRepository::class,
+        ScheduleExceptionRepositoryInterface::class => ScheduleExceptionRepository::class,
     ];
 
     /**

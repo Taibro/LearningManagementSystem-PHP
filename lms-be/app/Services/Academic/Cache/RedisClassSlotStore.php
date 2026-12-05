@@ -233,7 +233,7 @@ LUA;
             $this->evalLua(
                 self::LUA_INVALIDATE_PATTERN,
                 0,
-                $this->luaKey("schedule:student:{$normalizedStudent}:*"),
+                $this->prefixedKey("schedule:student:{$normalizedStudent}:*"),
             );
         } catch (Throwable $e) {
             Log::warning('RedisClassSlotStore::invalidateStudentScheduleCache failed', [
@@ -260,6 +260,15 @@ LUA;
     }
 
     private function luaKey(string $rawKey): string
+    {
+        if ($this->connection() instanceof PhpRedisConnection) {
+            return $rawKey;
+        }
+
+        return $this->prefixedKey($rawKey);
+    }
+
+    private function prefixedKey(string $rawKey): string
     {
         $prefix = (string) config('database.redis.options.prefix', '');
 

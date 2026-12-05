@@ -8,9 +8,21 @@ use App\Models\User;
 use App\Models\UserDevice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class UserDeviceController extends Controller
 {
+    #[OA\Post(
+        path: self::API_PREFIX . '/notifications/devices',
+        operationId: 'registerNotificationDevice',
+        tags: ['Notifications'],
+        summary: 'Register a push notification device',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Device registered')]
+    )]
     public function register(RegisterUserDeviceRequest $request): JsonResponse
     {
         /** @var User $user */
@@ -41,6 +53,18 @@ class UserDeviceController extends Controller
         ]);
     }
 
+    #[OA\Delete(
+        path: self::API_PREFIX . '/notifications/devices/{deviceId}',
+        operationId: 'unregisterNotificationDevice',
+        tags: ['Notifications'],
+        summary: 'Unregister a push notification device',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'deviceId', in: 'path', required: true, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Device unregistered')]
+    )]
     public function destroy(Request $request, string $version, string $deviceId): JsonResponse
     {
         /** @var User $user */

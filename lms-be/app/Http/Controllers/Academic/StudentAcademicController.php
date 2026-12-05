@@ -11,9 +11,12 @@ use App\Models\StudentSemesterSummary;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Student Academic', description: 'API endpoints for student academic overview, grades, conduct, scholarships, achievements, and curriculum')]
 final class StudentAcademicController extends Controller
 {
+    #[OA\Get(path: self::API_PREFIX . '/academic/overview', operationId: 'getStudentAcademicOverview', tags: ['Student Academic'], summary: 'Get student academic overview', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Overview retrieved')])]
     public function overview(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);
@@ -56,6 +59,7 @@ final class StudentAcademicController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/academic/grades', operationId: 'getStudentGrades', tags: ['Student Academic'], summary: 'Get student grades', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Grades retrieved')])]
     public function grades(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);
@@ -124,6 +128,7 @@ final class StudentAcademicController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/academic/conduct', operationId: 'getStudentConduct', tags: ['Student Academic'], summary: 'Get student conduct scores', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Conduct scores retrieved')])]
     public function conduct(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);
@@ -151,6 +156,7 @@ final class StudentAcademicController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/academic/scholarships', operationId: 'getStudentScholarships', tags: ['Student Academic'], summary: 'Get student scholarships', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Scholarships retrieved')])]
     public function scholarships(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);
@@ -180,6 +186,7 @@ final class StudentAcademicController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/academic/achievements', operationId: 'getStudentAchievements', tags: ['Student Academic'], summary: 'Get student achievements', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Achievements retrieved')])]
     public function achievements(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);
@@ -211,6 +218,7 @@ final class StudentAcademicController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/academic/curriculum', operationId: 'getStudentCurriculum', tags: ['Student Academic'], summary: 'Get student curriculum', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Curriculum retrieved')])]
     public function curriculum(Request $request): JsonResponse
     {
         [$schoolId, $student] = $this->resolveStudent($request);

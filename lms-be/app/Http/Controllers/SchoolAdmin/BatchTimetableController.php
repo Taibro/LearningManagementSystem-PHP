@@ -18,9 +18,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Batch Timetable', description: 'API endpoints for batch timetable generation, drafts, and publishing')]
 final class BatchTimetableController extends Controller
 {
+    #[OA\Post(path: self::API_PREFIX . '/school-admin/semesters/{semesterId}/timetable/batch-generate', operationId: 'generateBatchTimetable', tags: ['Batch Timetable'], summary: 'Trigger batch timetable generation for a semester', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'semesterId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 202, description: 'Batch timetable job queued')])]
     public function generate(BatchGenerateTimetableRequest $request, string $version, string $semesterId): JsonResponse
     {
         /** @var User $user */
@@ -73,6 +76,7 @@ final class BatchTimetableController extends Controller
         }
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/timetable-jobs/{jobId}', operationId: 'getBatchTimetableJob', tags: ['Batch Timetable'], summary: 'Get batch timetable job status', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'jobId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Job status retrieved')])]
     public function show(Request $request, string $version, string $jobId): JsonResponse
     {
         /** @var User $user */
@@ -94,6 +98,7 @@ final class BatchTimetableController extends Controller
         ]);
     }
 
+    #[OA\Get(path: self::API_PREFIX . '/school-admin/timetable-jobs/{jobId}/drafts', operationId: 'listBatchTimetableDrafts', tags: ['Batch Timetable'], summary: 'List draft items for a batch timetable job', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'jobId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Draft items retrieved')])]
     public function drafts(Request $request, string $version, string $jobId): JsonResponse
     {
         /** @var User $user */
@@ -119,6 +124,7 @@ final class BatchTimetableController extends Controller
         ]);
     }
 
+    #[OA\Put(path: self::API_PREFIX . '/school-admin/timetable-jobs/{jobId}/drafts/{itemId}', operationId: 'updateBatchTimetableDraftItem', tags: ['Batch Timetable'], summary: 'Update a draft item in a batch timetable job', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'jobId', in: 'path', required: true, schema: new OA\Schema(type: 'string')), new OA\Parameter(name: 'itemId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Draft item updated')])]
     public function updateDraftItem(
         UpdateTimetableDraftItemRequest $request,
         string $version,
@@ -180,6 +186,7 @@ final class BatchTimetableController extends Controller
         ]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/school-admin/timetable-jobs/{jobId}/publish', operationId: 'publishBatchTimetableJob', tags: ['Batch Timetable'], summary: 'Publish a batch timetable job', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'jobId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Timetable published')])]
     public function publish(
         Request $request,
         string $version,
@@ -196,6 +203,7 @@ final class BatchTimetableController extends Controller
         return response()->json($result, 200);
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/school-admin/timetable-jobs/{jobId}', operationId: 'discardBatchTimetableJob', tags: ['Batch Timetable'], summary: 'Discard a batch timetable job', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'jobId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Job discarded')])]
     public function discard(Request $request, string $version, string $jobId): JsonResponse
     {
         /** @var User $user */

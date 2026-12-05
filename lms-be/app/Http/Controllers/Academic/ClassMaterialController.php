@@ -15,13 +15,16 @@ use App\Services\Contracts\FileStorageServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(name: 'Class Materials', description: 'API endpoints for class learning materials')]
 final class ClassMaterialController extends Controller
 {
     public function __construct(
         private readonly FileStorageServiceInterface $fileStorage,
     ) {}
 
+    #[OA\Get(path: self::API_PREFIX . '/classes/{classId}/materials', operationId: 'listClassMaterials', tags: ['Class Materials'], summary: 'List materials for a class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class materials retrieved')])]
     public function index(Request $request, string $version, string $classId): JsonResponse
     {
         /** @var User $actor */
@@ -53,6 +56,7 @@ final class ClassMaterialController extends Controller
         return response()->json(['items' => $items]);
     }
 
+    #[OA\Post(path: self::API_PREFIX . '/classes/{classId}/materials', operationId: 'createClassMaterial', tags: ['Class Materials'], summary: 'Attach a material to a class', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 201, description: 'Class material created')])]
     public function store(Request $request, string $version, string $classId): JsonResponse
     {
         /** @var User $actor */
@@ -123,6 +127,7 @@ final class ClassMaterialController extends Controller
         ], 201);
     }
 
+    #[OA\Delete(path: self::API_PREFIX . '/classes/{classId}/materials/{materialId}', operationId: 'deleteClassMaterial', tags: ['Class Materials'], summary: 'Delete a class material', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')), new OA\Parameter(name: 'classId', in: 'path', required: true, schema: new OA\Schema(type: 'string')), new OA\Parameter(name: 'materialId', in: 'path', required: true, schema: new OA\Schema(type: 'string'))], responses: [new OA\Response(response: 200, description: 'Class material deleted')])]
     public function destroy(Request $request, string $version, string $classId, string $materialId): JsonResponse
     {
         /** @var User $actor */

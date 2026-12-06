@@ -36,15 +36,24 @@ const QRCodeAttendance = () => {
     setTimeout(() => setToast({ show: false, msg: '', type: '' }), 3500);
   };
 
+  const teachingClasses = useMemo(
+    () => classes.filter((c) => c.status !== 'CANCELLED'),
+    [classes]
+  );
+
   useEffect(() => {
-    if (!selectedClassId && (activeClass?.classId || classes.length > 0)) {
-      setSelectedClassId(activeClass?.classId || classes[0].classId || classes[0].id);
+    if (!selectedClassId && (activeClass?.classId || teachingClasses.length > 0)) {
+      const preferred =
+        activeClass && activeClass.status !== 'CANCELLED'
+          ? activeClass.classId
+          : teachingClasses[0]?.classId || teachingClasses[0]?.id || '';
+      if (preferred) setSelectedClassId(preferred);
     }
-  }, [activeClass, classes, selectedClassId]);
+  }, [activeClass, teachingClasses, selectedClassId]);
 
   const currentClass = useMemo(
-    () => classes.find((c) => (c.classId ?? c.id) === selectedClassId) || null,
-    [classes, selectedClassId]
+    () => teachingClasses.find((c) => (c.classId ?? c.id) === selectedClassId) || null,
+    [teachingClasses, selectedClassId]
   );
 
   const schedules = useMemo(() => currentClass?.schedules || [], [currentClass]);
@@ -181,10 +190,10 @@ const QRCodeAttendance = () => {
                   setSessionInfo(null);
                 }}
               >
-                {classes.length === 0 ? (
+                {teachingClasses.length === 0 ? (
                   <option value="">-- Chưa có lớp học phần --</option>
                 ) : (
-                  classes.map((cls) => {
+                  teachingClasses.map((cls) => {
                     const id = cls.classId ?? cls.id;
                     return (
                       <option key={id} value={id}>

@@ -283,7 +283,7 @@
                 "tags": [
                     "Academic Catalog"
                 ],
-                "summary": "List classes",
+                "summary": "List classes (automatically scoped to assigned classes for LECTURER)",
                 "operationId": "listClasses",
                 "parameters": [
                     {
@@ -293,6 +293,38 @@
                         "schema": {
                             "type": "string",
                             "default": "v1"
+                        }
+                    },
+                    {
+                        "name": "semesterId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "mine",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "teacherId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
                         }
                     }
                 ],

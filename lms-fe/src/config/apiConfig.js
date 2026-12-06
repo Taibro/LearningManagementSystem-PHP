@@ -590,6 +590,11 @@ export function savePortalSession(portal, data, selectedSchool = null, mode = AU
     if (portal === 'admin') {
       localStorage.removeItem('school_token');
     }
+    try {
+      localStorage.setItem('lms_active_cookie_portal', portal);
+    } catch {
+      // ignore storage quota errors
+    }
   } else {
     if (isValidTokenString(accessToken) && config.tokenKey) {
       localStorage.setItem(config.tokenKey, accessToken);

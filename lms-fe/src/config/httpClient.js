@@ -291,6 +291,20 @@ export function setupHttpAuthInterceptors() {
       const requestUrl = String(original?.url || '');
 
       if (
+        status === 403 &&
+        original &&
+        isApiRequestUrl(requestUrl) &&
+        !isAuthLifecycleUrl(requestUrl) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('portal:auth-forbidden', {
+            detail: { portal: resolveActivePortalFromPath(), url: requestUrl },
+          })
+        );
+      }
+
+      if (
         status !== 401 ||
         !original ||
         original._authRetried ||
@@ -338,6 +352,13 @@ export function setupHttpAuthInterceptors() {
       };
 
       const response = await originalFetch(input, nextInit);
+      if (response.status === 403 && !isAuthLifecycleUrl(url) && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('portal:auth-forbidden', {
+            detail: { portal: resolveActivePortalFromPath(), url },
+          })
+        );
+      }
       if (response.status !== 401 || isAuthLifecycleUrl(url)) {
         return response;
       }

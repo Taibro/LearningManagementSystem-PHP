@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, GraduationCap, UserCheck, Edit3 } from 'lucide-react';
-import { getProfile } from '../../studentApi';
+import { Mail, Phone, MapPin, GraduationCap, UserCheck, Edit3, Camera } from 'lucide-react';
+import { getProfile, uploadStudentAvatar } from '../../studentApi';
 
 function ProfileField({ label, value }) {
   return (
@@ -26,7 +26,10 @@ function ProfileField({ label, value }) {
 export default function StudentInfo() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState(null);
   const [error, setError] = useState(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     getProfile()
@@ -39,6 +42,33 @@ export default function StudentInfo() {
         setLoading(false);
       });
   }, []);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    setAvatarNotice(null);
+    try {
+      const nextUrl = await uploadStudentAvatar(file);
+      if (nextUrl) {
+        setProfile((prev) => ({ ...prev, avatarUrl: nextUrl }));
+      } else {
+        const refreshed = await getProfile();
+        setProfile(refreshed);
+      }
+      setAvatarNotice({ type: 'success', text: 'Đã cập nhật ảnh đại diện!' });
+      setTimeout(() => setAvatarNotice(null), 3000);
+    } catch (err) {
+      setAvatarNotice({
+        type: 'error',
+        text: err?.response?.data?.message || err?.message || 'Không thể tải ảnh đại diện.',
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -126,6 +156,38 @@ export default function StudentInfo() {
               {initials}
             </div>
           )}
+
+          <div style={{ marginBottom: '12px' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              onChange={handleAvatarChange}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="btn btn-outline btn-sm"
+              style={{ borderRadius: '999px', padding: '5px 12px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Camera size={14} />
+              {uploadingAvatar ? 'Đang tải ảnh...' : 'Đổi ảnh đại diện'}
+            </button>
+            {avatarNotice && (
+              <div
+                style={{
+                  marginTop: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: avatarNotice.type === 'success' ? '#15803d' : '#dc2626',
+                }}
+              >
+                {avatarNotice.text}
+              </div>
+            )}
+          </div>
 
           <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
             {profile.fullName}

@@ -163,26 +163,89 @@ export const getClasses = (params = {}) =>
   axios.get(`${API_BASE_URL}/classes`, { ...cfg(), params }).then((res) => res.data?.items ?? []);
 export const createClass = (payload) =>
   axios.post(`${API_BASE_URL}/classes`, payload, cfg()).then((res) => res.data);
+export const updateClass = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/classes/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const deleteClass = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/classes/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
 export const cancelClass = (classId) =>
   axios.post(`${API_BASE_URL}/classes/${encodeURIComponent(classId)}/cancel`, {}, cfg()).then((res) => res.data);
 
-// Users, Students, Teachers, Enrollments
+// Users & Roles
+export const getRoles = () =>
+  axios.get(`${API_BASE_URL}/school-admin/roles`, cfg()).then((res) => res.data?.items ?? []);
 export const getUsers = () =>
   axios.get(`${API_BASE_URL}/school-admin/users`, cfg()).then((res) => res.data?.items ?? []);
+export const createUser = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/users`, payload, cfg()).then((res) => res.data);
+export const updateUser = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/users/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const resetUserPassword = (id, newPassword) =>
+  axios
+    .post(`${API_BASE_URL}/school-admin/users/${encodeURIComponent(id)}/reset-password`, newPassword ? { newPassword } : {}, cfg())
+    .then((res) => res.data);
 export const updateUserStatus = (id, isActive) =>
   axios
     .patch(`${API_BASE_URL}/school-admin/users/${encodeURIComponent(id)}/status`, { isActive }, cfg())
     .then((res) => res.data);
+export const deleteUser = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/users/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
+
+// Students
 export const getStudents = () =>
   axios.get(`${API_BASE_URL}/school-admin/students`, cfg()).then((res) => res.data?.items ?? []);
+export const getStudentDetail = (id) =>
+  axios.get(`${API_BASE_URL}/school-admin/students/${encodeURIComponent(id)}/detail`, cfg()).then((res) => res.data);
+export const createStudent = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/students`, payload, cfg()).then((res) => res.data);
+export const updateStudent = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/students/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const resetStudentPassword = (id, newPassword) =>
+  axios
+    .post(`${API_BASE_URL}/school-admin/students/${encodeURIComponent(id)}/reset-password`, newPassword ? { newPassword } : {}, cfg())
+    .then((res) => res.data);
+export const deleteStudent = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/students/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
+
+// Teachers
 export const getTeachers = () =>
   axios.get(`${API_BASE_URL}/school-admin/teachers`, cfg()).then((res) => res.data?.items ?? []);
+export const createTeacher = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/teachers`, payload, cfg()).then((res) => res.data);
+export const updateTeacher = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/teachers/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const deleteTeacher = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/teachers/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
+
+// Schedules
+export const getAdminSchedules = (params = {}) =>
+  axios.get(`${API_BASE_URL}/school-admin/schedules`, { ...cfg(), params }).then((res) => res.data?.items ?? []);
+export const createSchedule = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/schedules`, payload, cfg()).then((res) => res.data);
+export const updateSchedule = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/schedules/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const deleteSchedule = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/schedules/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
+
+// Enrollments
 export const getEnrollments = () =>
   axios.get(`${API_BASE_URL}/school-admin/enrollments`, cfg()).then((res) => res.data?.items ?? []);
+export const createEnrollment = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/enrollments`, payload, cfg()).then((res) => res.data);
+export const updateEnrollment = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/enrollments/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const deleteEnrollment = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/enrollments/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
 
-// Inspection for Grades & Attendance
+// Grades & Attendance
 export const getClassGrades = (classId) =>
   axios.get(`${API_BASE_URL}/classes/${encodeURIComponent(classId)}/grades`, cfg()).then((res) => res.data);
+export const getGradeSummaries = (params = {}) =>
+  axios.get(`${API_BASE_URL}/school-admin/grades`, { ...cfg(), params }).then((res) => res.data?.items ?? []);
+export const recalculateGrades = (semesterId) =>
+  axios.post(`${API_BASE_URL}/school-admin/grades/recalculate`, { semesterId }, cfg()).then((res) => res.data);
+export const updateGradeSummary = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/grades/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+
 export const getAttendanceRecords = (scheduleId, date) =>
   axios
     .get(`${API_BASE_URL}/attendance/schedules/${encodeURIComponent(scheduleId)}/records`, {
@@ -190,14 +253,30 @@ export const getAttendanceRecords = (scheduleId, date) =>
       params: date ? { date } : {},
     })
     .then((res) => res.data);
+export const createAttendanceRecord = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/attendance`, payload, cfg()).then((res) => res.data);
+export const updateAttendanceRecord = (id, payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/attendance/${encodeURIComponent(id)}`, payload, cfg()).then((res) => res.data);
+export const deleteAttendanceRecord = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/attendance/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
 
 // Notifications & Broadcast
 export const getNotifications = () =>
   axios.get(`${API_BASE_URL}/notifications`, cfg()).then((res) => res.data?.items ?? []);
 export const markNotificationRead = (notificationId) =>
   axios.patch(`${API_BASE_URL}/notifications/${encodeURIComponent(notificationId)}/read`, {}, cfg()).then((res) => res.data);
-export const broadcastNotification = ({ title, message }) =>
-  axios.post(`${API_BASE_URL}/school-admin/notifications/broadcast`, { title, message }, cfg()).then((res) => res.data);
+export const getAdminNotifications = (params = {}) =>
+  axios.get(`${API_BASE_URL}/school-admin/notifications`, { ...cfg(), params }).then((res) => res.data?.items ?? []);
+export const broadcastNotification = (payload) =>
+  axios.post(`${API_BASE_URL}/school-admin/notifications/broadcast`, payload, cfg()).then((res) => res.data);
+export const deleteAdminNotification = (id) =>
+  axios.delete(`${API_BASE_URL}/school-admin/notifications/${encodeURIComponent(id)}`, cfg()).then((res) => res.data);
+
+// School Settings
+export const getSchoolSettings = () =>
+  axios.get(`${API_BASE_URL}/school-admin/settings`, cfg()).then((res) => res.data);
+export const updateSchoolSettings = (payload) =>
+  axios.put(`${API_BASE_URL}/school-admin/settings`, payload, cfg()).then((res) => res.data);
 
 // Batch Timetable Scheduling (Solver)
 export const batchGenerateTimetable = (semesterId, payload) =>

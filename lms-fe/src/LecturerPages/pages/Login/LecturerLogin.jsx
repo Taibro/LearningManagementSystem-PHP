@@ -1,7 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SearchableSelect from '../../../components/SearchableSelect';
-import { BookOpen, Lock, User, GraduationCap, AlertCircle, ArrowRight, Loader2, School, Mail } from 'lucide-react';
+import './LecturerLogin.css';
+import {
+  Lock,
+  User,
+  AlertCircle,
+  ArrowRight,
+  Loader2,
+  School,
+  Mail,
+  BookOpen,
+  Eye,
+  EyeOff,
+  Check,
+} from 'lucide-react';
 import {
   fetchActiveSchools,
   hasAuthenticatedUserPayload,
@@ -15,6 +28,8 @@ const LecturerLogin = ({ initialSchool }) => {
   const [loginCode, setLoginCode] = useState('');
   const [password, setPassword] = useState('');
   const [school, setSchool] = useState(initialSchool || '');
+  const [showPass, setShowPass] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   // Register state
   const [regFullName, setRegFullName] = useState('');
@@ -26,28 +41,38 @@ const LecturerLogin = ({ initialSchool }) => {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [progressWidth, setProgressWidth] = useState('0%');
   const [schoolOptions, setSchoolOptions] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchActiveSchools().then(data => {
+    fetchActiveSchools().then((data) => {
       setSchoolOptions(data);
       if (initialSchool) {
         const matched = data.find(
-          s => String(s.value).toLowerCase() === String(initialSchool).toLowerCase()
+          (s) => String(s.value).toLowerCase() === String(initialSchool).toLowerCase()
         );
         if (matched) setSchool(matched.value);
       }
     });
   }, [initialSchool]);
 
+  const triggerShake = () => {
+    setShake(true);
+    setTimeout(() => setShake(false), 350);
+  };
+
   const saveSessionAndRedirect = (data) => {
     const selectedSchool = schoolOptions.find(
-      s => String(s.value).toLowerCase() === String(school).toLowerCase()
+      (s) => String(s.value).toLowerCase() === String(school).toLowerCase()
     );
     savePortalSession('lecturer', data, selectedSchool);
 
-    navigate('/weekly-schedule');
+    setShowSuccess(true);
+    setTimeout(() => setProgressWidth('100%'), 50);
+    setTimeout(() => navigate('/weekly-schedule'), 1000);
   };
 
   const handleLogin = async (e) => {
@@ -57,11 +82,11 @@ const LecturerLogin = ({ initialSchool }) => {
 
     if (!school) {
       setError('Vui lòng chọn trường học!');
+      triggerShake();
       return;
     }
 
     setIsLoading(true);
-
     try {
       const data = await loginViaApi({
         loginCode: loginCode.trim(),
@@ -74,10 +99,12 @@ const LecturerLogin = ({ initialSchool }) => {
         saveSessionAndRedirect(data);
       } else {
         setError('Mã giảng viên hoặc mật khẩu không chính xác!');
+        triggerShake();
+        setIsLoading(false);
       }
     } catch (err) {
       setError(err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau!');
-    } finally {
+      triggerShake();
       setIsLoading(false);
     }
   };
@@ -89,6 +116,7 @@ const LecturerLogin = ({ initialSchool }) => {
 
     if (!school) {
       setError('Vui lòng chọn trường học!');
+      triggerShake();
       return;
     }
 
@@ -114,292 +142,289 @@ const LecturerLogin = ({ initialSchool }) => {
         setLoginCode(teacherCode);
         setPassword(regPassword);
         setMode('login');
+        setIsLoading(false);
       }
     } catch (err) {
       setError(err.message || 'Không thể đăng ký tài khoản Giảng viên.');
-    } finally {
+      triggerShake();
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F1F8] flex items-center justify-center p-4 relative overflow-hidden font-['Be_Vietnam_Pro']">
-      {/* Background Ornaments */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[#6B4FA0] opacity-10 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[#E85D75] opacity-10 rounded-full blur-3xl"></div>
+    <div className="lecturer-login-body">
+      <div className="ll-layout">
+        {/* ══════════ LEFT – OCEAN SAPPHIRE BLUE ══════════ */}
+        <div className="ll-left">
+          <div className="ll-blob ll-blob-1" />
+          <div className="ll-blob ll-blob-2" />
+          <div className="ll-blob ll-blob-3" />
 
-      <div className="max-w-5xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row z-10 relative">
-        {/* Left Side - Illustration & Welcome */}
-        <div className="w-full md:w-1/2 bg-gradient-to-br from-[#4A3570] via-[#6B4FA0] to-[#8B6BBF] p-12 text-white flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-10 right-10 w-32 h-32 bg-white opacity-10 rounded-full blur-2xl"></div>
-          <div className="absolute bottom-10 left-10 w-40 h-40 bg-[#F5A623] opacity-20 rounded-full blur-2xl"></div>
-
-          <div className="z-10 relative">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center">
-                <BookOpen className="w-7 h-7 text-white" />
-              </div>
-              <h1 className="text-3xl font-bold font-['Playfair_Display'] tracking-wide">
-                {school || 'HUIT'}
-              </h1>
+          <div className="logo-wrap ll-fl">
+            <div className="logo-icon">E</div>
+            <div>
+              <div className="logo-text">EduSpace</div>
+              <div className="logo-sub">Lecturer Portal</div>
             </div>
-
-            <h2 className="text-4xl font-semibold mb-4 leading-tight">
-              E-Office<br />Giảng Viên
-            </h2>
-            <p className="text-white/80 text-lg mb-8 leading-relaxed">
-              Hệ thống quản lý giảng dạy, lịch trình và học vụ trực tuyến tích hợp xác thực tập trung Keycloak SSO.
-            </p>
           </div>
 
-          <div className="z-10 relative">
-            <div className="flex items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
-              <div className="w-12 h-12 bg-[#F5A623] rounded-full flex items-center justify-center shadow-lg">
-                <GraduationCap className="w-6 h-6 text-white" />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div className="badge-lecturer ll-fl d1" style={{ marginBottom: '24px' }}>
+              <span className="badge-dot" />
+              CỔNG GIẢNG VIÊN
+            </div>
+            <h1 className="headline ll-fl d2">
+              Giảng dạy.<br />
+              <span className="accent">Kết nối</span><br />
+              hiệu quả.
+            </h1>
+            <div style={{ width: '40px', height: '3px', background: 'rgba(96,165,250,.55)', borderRadius: '2px', margin: '22px 0' }} className="ll-fl d3" />
+            <p className="desc ll-fl d3">
+              Quản lý lịch giảng dạy, điểm danh QR thông minh, nhập điểm sinh viên, tài liệu lớp học và nhóm trao đổi trực tuyến.
+            </p>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '28px' }} className="ll-fl d4">
+              <div className="feature-chip">
+                <Check size={14} strokeWidth={2.5} /> Lịch giảng dạy tuần
               </div>
-              <div>
-                <p className="font-semibold text-white">Cổng thông tin</p>
-                <p className="text-sm text-white/70">Năm học 2025 - 2026</p>
+              <div className="feature-chip">
+                <Check size={14} strokeWidth={2.5} /> Điểm danh QR Code
+              </div>
+              <div className="feature-chip">
+                <Check size={14} strokeWidth={2.5} /> Nhập &amp; Khóa sổ điểm
+              </div>
+              <div className="feature-chip">
+                <Check size={14} strokeWidth={2.5} /> Tài liệu &amp; Class Chat
+              </div>
+              <div className="feature-chip">
+                <Check size={14} strokeWidth={2.5} /> Khai báo giờ giảng
               </div>
             </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '16px', position: 'relative', zIndex: 1 }} className="ll-fl d5">
+            <div className="stat-box"><div className="stat-num">1,240+</div><div className="stat-lbl">Giảng viên</div></div>
+            <div className="stat-box"><div className="stat-num">38</div><div className="stat-lbl">Khoa / Trường</div></div>
+            <div className="stat-box"><div className="stat-num">SSO</div><div className="stat-lbl">E-Office</div></div>
           </div>
         </div>
 
-        {/* Right Side - Login / Register Form */}
-        <div className="w-full md:w-1/2 p-12 lg:p-16 flex flex-col justify-center bg-white">
-          <div className="mb-8 text-center">
-            <h3 className="text-2xl font-bold text-gray-800 mb-2">
-              {mode === 'login' ? 'Đăng nhập hệ thống' : 'Đăng ký tài khoản Giảng viên'}
-            </h3>
-            <p className="text-gray-500">
-              {mode === 'login'
-                ? 'Vui lòng nhập thông tin tài khoản của bạn'
-                : 'Tạo tài khoản Giảng viên đồng bộ Keycloak SSO'}
-            </p>
+        {/* ══════════ RIGHT – LECTURER FORM ══════════ */}
+        <div className="ll-right">
+          <div className={`success-wrap ${showSuccess ? 'show' : ''}`}>
+            <div className="sl-loader-crest" aria-hidden="true">
+              <div className="sl-loader-ring" />
+              <div className="sl-loader-core">
+                <Check size={24} strokeWidth={2.5} />
+              </div>
+            </div>
+            <div className="sl-loader-pill">Xác thực E-Office thành công</div>
+            <div className="success-title">Chào mừng Giảng viên!</div>
+            <div className="success-sub">Đang chuyển đến không gian giảng dạy...</div>
+            <div className="progress-bar"><div className="progress-fill" style={{ width: progressWidth, transition: 'width 1s ease' }} /></div>
           </div>
 
-          {mode === 'login' ? (
-            <form onSubmit={handleLogin} className="space-y-5">
-              <div className="relative z-10">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Trường / Trung tâm
-                </label>
-                <SearchableSelect
-                  options={schoolOptions}
-                  value={school}
-                  onChange={setSchool}
-                  icon={<School className="w-5 h-5" />}
-                  triggerClassName="w-full border border-gray-200 rounded-xl text-sm transition-all"
-                  triggerStyle={{ background: '#F9FAFB', height: '48px', padding: '0 16px' }}
-                />
-              </div>
+          <div className={`form-section ${shake ? 'shake' : ''}`}>
+            <div className="ll-fu d1">
+              <h2 className="form-title">
+                {mode === 'login' ? <>Đăng nhập<br />Giảng viên</> : <>Đăng ký<br />Giảng viên</>}
+              </h2>
+              <p className="form-sub">
+                {mode === 'login'
+                  ? 'Nhập thông tin tài khoản E-Office được cấp bởi nhà trường'
+                  : 'Khởi tạo tài khoản Giảng viên đồng bộ Keycloak SSO'}
+              </p>
+            </div>
+            <div className="hr-line ll-fu d2" />
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Mã giảng viên / Email
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <User className="h-5 w-5 text-gray-400" />
+            <div className="ll-fu d2" style={{ position: 'relative', zIndex: 20, marginBottom: '16px' }}>
+              <label className="lbl">Trường / Trung tâm</label>
+              <SearchableSelect
+                options={schoolOptions}
+                value={school}
+                onChange={setSchool}
+                icon={<School className="w-5 h-5" style={{ color: '#94A3B8' }} />}
+                triggerStyle={{ background: '#fff', border: '1.5px solid #E2E8F0', height: '48px', borderRadius: '10px' }}
+              />
+            </div>
+
+            {mode === 'login' ? (
+              <form onSubmit={handleLogin}>
+                <div className="ll-fu d2">
+                  <label className="lbl">Mã giảng viên / Email</label>
+                  <div className="field">
+                    <User className="field-ico" />
+                    <input
+                      type="text"
+                      required
+                      value={loginCode}
+                      onChange={(e) => setLoginCode(e.target.value)}
+                      className="inp"
+                      placeholder="Nhập mã giảng viên (VD: gv001) hoặc Email"
+                      autoComplete="username"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={loginCode}
-                    onChange={(e) => setLoginCode(e.target.value)}
-                    className="block w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6B4FA0] focus:border-transparent transition-all bg-gray-50 focus:bg-white"
-                    placeholder="Nhập mã giảng viên (VD: gv001) hoặc Email"
-                  />
                 </div>
-              </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Mật khẩu
+                <div className="ll-fu d3">
+                  <label className="lbl">Mật khẩu</label>
+                  <div className="field">
+                    <Lock className="field-ico" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="inp inp-pass"
+                      placeholder="••••••••••••"
+                      autoComplete="current-password"
+                    />
+                    <button type="button" className="eye-btn" onClick={() => setShowPass(!showPass)}>
+                      {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="row-mid ll-fu d4">
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      className="custom-cb"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    <span className="cb-lbl">Ghi nhớ đăng nhập</span>
                   </label>
-                  <a href="#" className="text-sm text-[#6B4FA0] hover:text-[#4A3570] font-medium transition-colors">
+                  <a href="#forgot" onClick={(e) => e.preventDefault()} className="forgot">
                     Quên mật khẩu?
                   </a>
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Lock className="h-5 w-5 text-gray-400" />
+
+                {error && (
+                  <div className="err-general ll-fu d3">
+                    <AlertCircle size={16} />
+                    <span>{error}</span>
                   </div>
+                )}
+
+                {successMsg && (
+                  <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#dcfce7', color: '#166534', fontSize: '13px', marginBottom: '14px' }}>
+                    {successMsg}
+                  </div>
+                )}
+
+                <button type="submit" disabled={isLoading} className="btn-login ll-fu d4">
+                  {isLoading ? (
+                    <div className="sl-spinner-container">
+                      <Loader2 className="sl-spin-icon" size={18} />
+                      <span style={{ fontSize: '13.5px' }}>Đang đăng nhập...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <span>Đăng nhập ngay</span>
+                      <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
+
+                <p className="form-footer ll-fu d5">
+                  Chưa có tài khoản Giảng viên?{' '}
+                  <button type="button" onClick={() => { setError(''); setMode('register'); }}>
+                    Đăng ký ngay →
+                  </button>
+                </p>
+              </form>
+            ) : (
+              <form onSubmit={handleRegister}>
+                <div className="field" style={{ marginBottom: '12px' }}>
+                  <User className="field-ico" />
                   <input
-                    type="password"
+                    type="text"
                     required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#6B4FA0] focus:border-transparent transition-all bg-gray-50 focus:bg-white"
-                    placeholder="••••••••"
+                    value={regFullName}
+                    onChange={(e) => setRegFullName(e.target.value)}
+                    className="inp"
+                    placeholder="Họ và tên Giảng viên (VD: Nguyễn Văn A)"
                   />
                 </div>
-              </div>
-
-              {error && (
-                <div className="flex items-center gap-2 p-4 text-sm text-red-600 bg-red-50 rounded-xl border border-red-100">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <p>{error}</p>
+                <div className="field" style={{ marginBottom: '12px' }}>
+                  <BookOpen className="field-ico" />
+                  <input
+                    type="text"
+                    required
+                    value={regTeacherCode}
+                    onChange={(e) => setRegTeacherCode(e.target.value)}
+                    className="inp"
+                    placeholder="Mã giảng viên (VD: GV002)"
+                  />
                 </div>
-              )}
-
-              {successMsg && (
-                <div className="p-4 text-sm text-green-700 bg-green-50 rounded-xl border border-green-100">
-                  {successMsg}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] hover:from-[#4A3570] hover:to-[#6B4FA0] text-white py-3.5 px-4 rounded-xl font-medium transition-all shadow-lg shadow-[#6B4FA0]/30 hover:shadow-[#6B4FA0]/50 disabled:opacity-70 disabled:cursor-not-allowed group"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <>
-                    <span>Đăng nhập</span>
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </button>
-
-              <div className="text-center text-sm text-gray-600 pt-2">
-                Chưa có tài khoản Giảng viên?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setError(''); setMode('register'); }}
-                  className="text-[#6B4FA0] font-semibold hover:underline"
-                >
-                  Đăng ký ngay →
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleRegister} className="space-y-4">
-              <div className="relative z-10">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Trường / Trung tâm
-                </label>
-                <SearchableSelect
-                  options={schoolOptions}
-                  value={school}
-                  onChange={setSchool}
-                  icon={<School className="w-5 h-5" />}
-                  triggerClassName="w-full border border-gray-200 rounded-xl text-sm transition-all"
-                  triggerStyle={{ background: '#F9FAFB', height: '46px', padding: '0 16px' }}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Họ và tên Giảng viên
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={regFullName}
-                  onChange={(e) => setRegFullName(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:bg-white"
-                  placeholder="Nguyễn Văn A"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Mã giảng viên
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={regTeacherCode}
-                  onChange={(e) => setRegTeacherCode(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:bg-white"
-                  placeholder="VD: GV002"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Email công vụ
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Mail className="h-4 w-4 text-gray-400" />
-                  </div>
+                <div className="field" style={{ marginBottom: '12px' }}>
+                  <Mail className="field-ico" />
                   <input
                     type="email"
                     required
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    className="block w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:bg-white"
-                    placeholder="giangvien@huit.edu.vn"
+                    className="inp"
+                    placeholder="Email công vụ (giangvien@huit.edu.vn)"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Chuyên ngành (Tùy chọn)
-                </label>
-                <input
-                  type="text"
-                  value={regSpecialization}
-                  onChange={(e) => setRegSpecialization(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:bg-white"
-                  placeholder="Công nghệ phần mềm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Mật khẩu (tối thiểu 6 ký tự)
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50 focus:bg-white"
-                  placeholder="••••••••"
-                />
-              </div>
-
-              {error && (
-                <div className="flex items-center gap-2 p-3 text-sm text-red-600 bg-red-50 rounded-xl border border-red-100">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <p>{error}</p>
+                <div className="field" style={{ marginBottom: '12px' }}>
+                  <School className="field-ico" />
+                  <input
+                    type="text"
+                    value={regSpecialization}
+                    onChange={(e) => setRegSpecialization(e.target.value)}
+                    className="inp"
+                    placeholder="Chuyên ngành (Tùy chọn)"
+                  />
                 </div>
-              )}
+                <div className="field" style={{ marginBottom: '14px' }}>
+                  <Lock className="field-ico" />
+                  <input
+                    type="password"
+                    required
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    className="inp"
+                    placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+                  />
+                </div>
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] text-white py-3 px-4 rounded-xl font-medium transition-all shadow-lg"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <>
-                    <span>Đăng ký tài khoản</span>
-                    <ArrowRight className="w-5 h-5" />
-                  </>
+                {error && (
+                  <div className="err-general">
+                    <AlertCircle size={16} />
+                    <span>{error}</span>
+                  </div>
                 )}
-              </button>
 
-              <div className="text-center text-sm text-gray-600 pt-1">
-                Đã có tài khoản?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setError(''); setMode('login'); }}
-                  className="text-[#6B4FA0] font-semibold hover:underline"
-                >
-                  ← Quay lại Đăng nhập
+                <button type="submit" disabled={isLoading} className="btn-login">
+                  {isLoading ? (
+                    <div className="sl-spinner-container">
+                      <Loader2 className="sl-spin-icon" size={18} />
+                      <span style={{ fontSize: '13.5px' }}>Đang tạo tài khoản...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <span>Đăng ký tài khoản</span>
+                      <ArrowRight size={17} />
+                    </>
+                  )}
                 </button>
-              </div>
-            </form>
-          )}
+
+                <p className="form-footer">
+                  Đã có tài khoản?{' '}
+                  <button type="button" onClick={() => { setError(''); setMode('login'); }}>
+                    ← Quay lại Đăng nhập
+                  </button>
+                </p>
+              </form>
+            )}
+
+            <p className="form-footer ll-fu d6" style={{ marginTop: '10px' }}>
+              Sinh viên? <a href={`/${school || 'HUIT'}/student/login`}>Đăng nhập tại đây →</a>
+            </p>
+          </div>
         </div>
       </div>
     </div>

@@ -7,12 +7,17 @@ import {
   updateCourse,
   deleteCourse,
 } from '../../schoolAdminApi';
+import PaginationBar from '../../components/PaginationBar';
+import { paginateStudentGroups } from '../../utils/studentGrouping';
 
 export default function Courses() {
   const [courses, setCourses] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
+  const [deptFilter, setDeptFilter] = useState('');
+  const [page, setPage] = useState(1);
 
   const [showModal, setShowModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -57,6 +62,24 @@ export default function Courses() {
     return map;
   }, [departments]);
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return courses.filter((c) => {
+      if (deptFilter && String(c.departmentId) !== String(deptFilter)) return false;
+      if (!q) return true;
+      return `${c.code || ''} ${c.name || ''} ${c.description || ''}`.toLowerCase().includes(q);
+    });
+  }, [courses, search, deptFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, deptFilter]);
+
+  const { pagedGroups: pagedCourses, meta } = useMemo(
+    () => paginateStudentGroups(filtered, page, 12),
+    [filtered, page]
+  );
+
   const openAddModal = () => {
     setIsEditMode(false);
     setCurrentCourse({
@@ -74,7 +97,13 @@ export default function Courses() {
 
   const openEditModal = (course) => {
     setIsEditMode(true);
-    setCurrentCourse({ ...course });
+    setCurrentCourse({
+      ...course,
+      departmentId: course.departmentId || '',
+      theoryPeriods: course.theoryPeriods ?? 30,
+      practicePeriods: course.practicePeriods ?? 15,
+      description: course.description || '',
+    });
     setShowModal(true);
   };
 
@@ -85,16 +114,21 @@ export default function Courses() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const theory = parseInt(currentCourse.theoryPeriods, 10) || 0;
+    const practice = parseInt(currentCourse.practicePeriods, 10) || 0;
     try {
       if (isEditMode) {
         await updateCourse(currentCourse.id, {
+          departmentId: currentCourse.departmentId ? parseInt(currentCourse.departmentId, 10) : null,
           name: currentCourse.name,
           credits: parseInt(currentCourse.credits, 10),
+          totalPeriods: Math.max(1, theory + practice),
+          theoryPeriods: theory,
+          practicePeriods: practice,
+          description: currentCourse.description || null,
         });
         showToast('Cập nhật môn học thành công!', 'success');
       } else {
-        const theory = parseInt(currentCourse.theoryPeriods, 10) || 0;
-        const practice = parseInt(currentCourse.practicePeriods, 10) || 0;
         await createCourse({
           departmentId: currentCourse.departmentId ? parseInt(currentCourse.departmentId, 10) : null,
           code: currentCourse.code,
@@ -129,10 +163,29 @@ export default function Courses() {
   return (
     <div className="page">
       <div className="ph">
-        <div className="ph-title">Quản lý Môn học</div>
+        <div>
+          <div className="ph-title">Quản lý Môn học</div>
+          <div className="ph-sub">{filtered.length} môn học trong chương trình đào tạo</div>
+        </div>
         <button className="btn btn-blue btn-sm" onClick={openAddModal}>
           + Thêm môn học
         </button>
+      </div>
+
+      <div className="filter-bar">
+        <input
+          className="fc"
+          style={{ maxWidth: 260 }}
+          placeholder="Tìm theo mã môn, tên môn..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select className="fc" style={{ maxWidth: 210 }} value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+          <option value="">Tất cả khoa</option>
+          {departments.map((d) => (
+            <option key={d.id} value={d.numericId}>{d.name}</option>
+          ))}
+        </select>
       </div>
 
       <div className="card">
@@ -142,52 +195,55 @@ export default function Courses() {
             <XCircle className="w-4 h-4 inline-block mr-2" /> {error}
           </p>
         )}
-        {!loading && !error && courses.length === 0 && (
-          <p style={{ padding: 20 }}>Chưa có môn học nào. Hãy bấm &ldquo;Thêm môn học&rdquo; để tạo mới.</p>
+        {!loading && !error && pagedCourses.length === 0 && (
+          <p style={{ padding: 20 }}>Không có môn học nào phù hợp.</p>
         )}
 
-        {!loading && !error && courses.length > 0 && (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Mã môn</th>
-                <th>Tên môn</th>
-                <th>Số TC</th>
-                <th>LT / TH</th>
-                <th>Tổng số tiết</th>
-                <th>Thuộc Khoa</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {courses.map((course, idx) => (
-                <tr key={course.id}>
-                  <td>{idx + 1}</td>
-                  <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{course.code}</td>
-                  <td style={{ fontWeight: 500 }}>{course.name}</td>
-                  <td>{course.credits}</td>
-                  <td>{course.theoryPeriods} / {course.practicePeriods}</td>
-                  <td style={{ fontWeight: 600 }}>{course.totalPeriods}</td>
-                  <td>
-                    <span className="badge b-gray">
-                      {deptNameByNumericId.get(Number(course.departmentId)) || 'Chung'}
-                    </span>
-                  </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn-ghost btn-xs" onClick={() => openEditModal(course)}>Sửa</button>
-                    <button className="btn btn-danger btn-xs" onClick={() => handleDelete(course.id)}>Xóa</button>
-                  </td>
+        {!loading && !error && pagedCourses.length > 0 && (
+          <>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Mã môn</th>
+                  <th>Tên môn</th>
+                  <th>Số TC</th>
+                  <th>LT / TH</th>
+                  <th>Tổng số tiết</th>
+                  <th>Thuộc Khoa</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pagedCourses.map((course, idx) => (
+                  <tr key={course.id}>
+                    <td>{(meta.pageNumber - 1) * meta.pageSize + idx + 1}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{course.code}</td>
+                    <td style={{ fontWeight: 500 }}>{course.name}</td>
+                    <td>{course.credits}</td>
+                    <td>{course.theoryPeriods} / {course.practicePeriods}</td>
+                    <td style={{ fontWeight: 600 }}>{course.totalPeriods}</td>
+                    <td>
+                      <span className="badge b-gray">
+                        {deptNameByNumericId.get(Number(course.departmentId)) || 'Chung'}
+                      </span>
+                    </td>
+                    <td style={{ display: 'flex', gap: 6 }}>
+                      <button className="btn btn-ghost btn-xs" onClick={() => openEditModal(course)}>Sửa</button>
+                      <button className="btn btn-danger btn-xs" onClick={() => handleDelete(course.id)}>Xóa</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <PaginationBar meta={meta} onPageChange={setPage} />
+          </>
         )}
       </div>
 
       {showModal && (
         <div className="ov open">
-          <div className="modal" style={{ width: 500 }}>
+          <div className="modal" style={{ width: 520 }}>
             <div className="modal-hd">
               <span className="modal-title">
                 {isEditMode ? (
@@ -230,24 +286,22 @@ export default function Courses() {
                   </div>
                 </div>
 
-                {!isEditMode && (
-                  <div className="fg">
-                    <label className="fl">Thuộc Khoa / Bộ môn</label>
-                    <select
-                      className="fc"
-                      name="departmentId"
-                      value={currentCourse.departmentId}
-                      onChange={handleInputChange}
-                    >
-                      <option value="">-- Không phân khoa --</option>
-                      {departments.map((dept) => (
-                        <option key={dept.id} value={dept.numericId}>
-                          {dept.name} ({dept.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                <div className="fg">
+                  <label className="fl">Thuộc Khoa / Bộ môn</label>
+                  <select
+                    className="fc"
+                    name="departmentId"
+                    value={currentCourse.departmentId}
+                    onChange={handleInputChange}
+                  >
+                    <option value="">-- Không phân khoa --</option>
+                    {departments.map((dept) => (
+                      <option key={dept.id} value={dept.numericId}>
+                        {dept.name} ({dept.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div className="grid3">
                   <div className="fg">
@@ -263,49 +317,43 @@ export default function Courses() {
                       required
                     />
                   </div>
-                  {!isEditMode && (
-                    <>
-                      <div className="fg">
-                        <label className="fl">Tiết Lý thuyết</label>
-                        <input
-                          type="number"
-                          className="fc"
-                          name="theoryPeriods"
-                          value={currentCourse.theoryPeriods}
-                          min="0"
-                          onChange={handleInputChange}
-                          required
-                        />
-                      </div>
-                      <div className="fg">
-                        <label className="fl">Tiết Thực hành</label>
-                        <input
-                          type="number"
-                          className="fc"
-                          name="practicePeriods"
-                          value={currentCourse.practicePeriods}
-                          min="0"
-                          onChange={handleInputChange}
-                          required
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {!isEditMode && (
                   <div className="fg">
-                    <label className="fl">Mô tả môn học</label>
-                    <textarea
+                    <label className="fl">Tiết Lý thuyết</label>
+                    <input
+                      type="number"
                       className="fc"
-                      name="description"
-                      value={currentCourse.description || ''}
+                      name="theoryPeriods"
+                      value={currentCourse.theoryPeriods}
+                      min="0"
                       onChange={handleInputChange}
-                      placeholder="Mô tả tóm tắt..."
-                      rows="3"
+                      required
                     />
                   </div>
-                )}
+                  <div className="fg">
+                    <label className="fl">Tiết Thực hành</label>
+                    <input
+                      type="number"
+                      className="fc"
+                      name="practicePeriods"
+                      value={currentCourse.practicePeriods}
+                      min="0"
+                      onChange={handleInputChange}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="fg">
+                  <label className="fl">Mô tả môn học</label>
+                  <textarea
+                    className="fc"
+                    name="description"
+                    value={currentCourse.description || ''}
+                    onChange={handleInputChange}
+                    placeholder="Mô tả tóm tắt..."
+                    rows="3"
+                  />
+                </div>
               </div>
               <div className="modal-ft">
                 <button type="button" className="btn btn-ghost" onClick={() => setShowModal(false)}>

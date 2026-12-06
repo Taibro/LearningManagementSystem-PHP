@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Save, Ban } from 'lucide-react';
+import { GraduationCap, Save, Ban, Pencil, Trash2 } from 'lucide-react';
 import {
   getClasses,
   getCatalogCourses,
@@ -8,8 +8,12 @@ import {
   getCatalogTeachers,
   getBranches,
   createClass,
+  updateClass,
+  deleteClass,
   cancelClass,
 } from '../../schoolAdminApi';
+import PaginationBar from '../../components/PaginationBar';
+import { paginateStudentGroups } from '../../utils/studentGrouping';
 
 const DAY_LABELS = { 2: 'T2', 3: 'T3', 4: 'T4', 5: 'T5', 6: 'T6', 7: 'T7', 8: 'CN' };
 
@@ -21,7 +25,13 @@ export default function Classes() {
   const [branches, setBranches] = useState([]);
   const [toast, setToast] = useState(null);
 
+  const [search, setSearch] = useState('');
+  const [semesterFilter, setSemesterFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+
   const [cModal, setCModal] = useState(false);
+  const [editClassModal, setEditClassModal] = useState(null);
   const [saving, setSaving] = useState(false);
   const [currentClass, setCurrentClass] = useState({
     code: '',
@@ -35,6 +45,14 @@ export default function Classes() {
     sessionsPerWeek: 1,
     periodsPerSession: 3,
     effectiveFrom: new Date().toISOString().slice(0, 10),
+    notes: '',
+  });
+
+  const [editForm, setEditForm] = useState({
+    name: '',
+    teacherId: '',
+    maxStudents: 40,
+    status: 'OPEN',
     notes: '',
   });
 
@@ -66,14 +84,32 @@ export default function Classes() {
     loadData();
   }, [loadData]);
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return classes.filter((c) => {
+      if (semesterFilter && c.semester?.id !== semesterFilter) return false;
+      if (statusFilter && c.status !== statusFilter) return false;
+      if (!q) return true;
+      const text = `${c.code || ''} ${c.name || ''} ${c.course?.name || ''} ${c.course?.code || ''} ${c.teacher?.fullName || ''}`.toLowerCase();
+      return text.includes(q);
+    });
+  }, [classes, search, semesterFilter, statusFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, semesterFilter, statusFilter]);
+
+  const { pagedGroups: pagedClasses, meta } = useMemo(
+    () => paginateStudentGroups(filtered, page, 12),
+    [filtered, page]
+  );
+
   const generateClassCode = (cId, sId) => {
     if (!cId || !sId) return '';
     const course = courses.find((c) => c.id === cId);
     const semester = semesters.find((s) => s.id === sId);
     if (!course || !semester) return '';
-    const existingCount = classes.filter(
-      (c) => c.course?.id === cId && c.semester?.id === sId
-    ).length;
+    const existingCount = classes.filter((c) => c.course?.id === cId && c.semester?.id === sId).length;
     const seq = String(existingCount + 1).padStart(2, '0');
     return `${course.code}-${semester.code}-${seq}`;
   };
@@ -117,6 +153,38 @@ export default function Classes() {
     }
   };
 
+  const openEditModal = (cls) => {
+    setEditClassModal(cls);
+    setEditForm({
+      name: cls.name || cls.course?.name || '',
+      teacherId: cls.teacher?.id || '',
+      maxStudents: cls.maxStudents || 40,
+      status: cls.status || 'OPEN',
+      notes: cls.notes || '',
+    });
+  };
+
+  const handleUpdateClass = async () => {
+    if (!editClassModal) return;
+    setSaving(true);
+    try {
+      await updateClass(editClassModal.id, {
+        name: editForm.name || null,
+        teacherId: editForm.teacherId || null,
+        maxStudents: Number(editForm.maxStudents),
+        status: editForm.status,
+        notes: editForm.notes || null,
+      });
+      showToast('Cập nhật lớp học phần thành công!');
+      setEditClassModal(null);
+      loadData();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Không thể cập nhật lớp!', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleCancelClass = async (cls) => {
     if (!window.confirm(`Hủy lớp học phần ${cls.code}? Tất cả sinh viên đang học sẽ được rút lớp và nhận thông báo.`)) {
       return;
@@ -127,6 +195,17 @@ export default function Classes() {
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Không thể hủy lớp!', 'error');
+    }
+  };
+
+  const handleDeleteClass = async (cls) => {
+    if (!window.confirm(`Xóa vĩnh viễn lớp học phần ${cls.code}?`)) return;
+    try {
+      await deleteClass(cls.id);
+      showToast(`Đã xóa lớp ${cls.code}!`);
+      loadData();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Không thể xóa lớp!', 'error');
     }
   };
 
@@ -161,19 +240,7 @@ export default function Classes() {
   return (
     <div className="page" style={{ position: 'relative' }}>
       {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            zIndex: 9999,
-            padding: '12px 20px',
-            borderRadius: '4px',
-            color: '#fff',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            background: toast.type === 'success' ? '#4caf50' : '#f44336',
-          }}
-        >
+        <div className={`toast ${toast.type === 'success' ? 'toast-ok' : 'toast-err'}`}>
           {toast.msg}
         </div>
       )}
@@ -181,7 +248,7 @@ export default function Classes() {
       <div className="ph">
         <div>
           <div className="ph-title">Quản lý Lớp học phần</div>
-          <div className="ph-sub">Tạo lớp tự động phân công GV/Phòng · Hủy lớp · Theo dõi sĩ số</div>
+          <div className="ph-sub">{filtered.length} lớp học phần · Tạo lớp, sửa, hủy lớp &amp; xếp lịch tự động</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to="/batch-scheduling" className="btn btn-ghost" style={{ border: '1px solid #cbd5e1', textDecoration: 'none' }}>
@@ -189,6 +256,29 @@ export default function Classes() {
           </Link>
           <button className="btn btn-blue" onClick={openModal}>+ Tạo lớp học</button>
         </div>
+      </div>
+
+      <div className="filter-bar">
+        <input
+          className="fc"
+          style={{ maxWidth: 260 }}
+          placeholder="Tìm mã LHP, tên môn, giảng viên..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select className="fc" style={{ maxWidth: 210 }} value={semesterFilter} onChange={(e) => setSemesterFilter(e.target.value)}>
+          <option value="">Tất cả học kỳ</option>
+          {semesters.map((s) => (
+            <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+          ))}
+        </select>
+        <select className="fc" style={{ maxWidth: 170 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">Tất cả trạng thái</option>
+          <option value="OPEN">Mở đăng ký</option>
+          <option value="ONGOING">Đang học</option>
+          <option value="COMPLETED">Đã kết thúc</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </select>
       </div>
 
       <div className="card">
@@ -203,50 +293,65 @@ export default function Classes() {
             </button>
           </div>
         ) : (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Mã lớp</th>
-                <th>Môn học</th>
-                <th>Học kỳ</th>
-                <th>Giảng viên</th>
-                <th>Lịch học</th>
-                <th>Sĩ số</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {classes.map((c) => (
-                <tr key={c.id}>
-                  <td style={{ fontFamily: 'monospace', fontSize: '12px', color: 'var(--blue)', fontWeight: 700 }}>{c.code}</td>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{c.course?.name || c.name}</div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.course?.code}</div>
-                  </td>
-                  <td>{c.semester?.code || c.semester?.name}</td>
-                  <td>{c.teacher?.fullName || <span className="badge b-gray">Chưa phân công</span>}</td>
-                  <td style={{ fontSize: 12 }}>
-                    {(c.schedules || []).map((s) => `${DAY_LABELS[s.dayOfWeek] || s.dayOfWeek} (T${s.startPeriod}-${s.endPeriod} @ ${s.roomCode})`).join(', ') || '—'}
-                  </td>
-                  <td>
-                    <span style={{ fontWeight: 700, color: c.enrolledCount >= c.maxStudents ? 'var(--red)' : 'var(--blue)' }}>
-                      {c.enrolledCount ?? 0}
-                    </span>
-                    <span style={{ color: 'var(--muted)' }}>/{c.maxStudents}</span>
-                  </td>
-                  <td>{renderStatusBadge(c.status)}</td>
-                  <td>
-                    {c.status !== 'CANCELLED' && (
-                      <button className="btn btn-danger btn-xs" onClick={() => handleCancelClass(c)}>
-                        <Ban size={12} style={{ display: 'inline', marginRight: 4 }} /> Hủy lớp
-                      </button>
-                    )}
-                  </td>
+          <>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Mã lớp</th>
+                  <th>Môn học</th>
+                  <th>Học kỳ</th>
+                  <th>Giảng viên</th>
+                  <th>Lịch học</th>
+                  <th>Sĩ số</th>
+                  <th>Trạng thái</th>
+                  <th style={{ width: 200 }}>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pagedClasses.length === 0 ? (
+                  <tr><td colSpan="8" style={{ textAlign: 'center', padding: 20 }}>Không tìm thấy lớp học phù hợp</td></tr>
+                ) : (
+                  pagedClasses.map((c) => (
+                    <tr key={c.id}>
+                      <td style={{ fontFamily: 'monospace', fontSize: 12, color: 'var(--blue)', fontWeight: 700 }}>{c.code}</td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{c.course?.name || c.name}</div>
+                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.course?.code}</div>
+                      </td>
+                      <td>{c.semester?.code || c.semester?.name}</td>
+                      <td>{c.teacher?.fullName || <span className="badge b-gray">Chưa phân công</span>}</td>
+                      <td style={{ fontSize: 12 }}>
+                        {(c.schedules || []).map((s) => `${DAY_LABELS[s.dayOfWeek] || s.dayOfWeek} (T${s.startPeriod}-${s.endPeriod} @ ${s.roomCode})`).join(', ') || '—'}
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 700, color: c.enrolledCount >= c.maxStudents ? 'var(--red)' : 'var(--blue)' }}>
+                          {c.enrolledCount ?? 0}
+                        </span>
+                        <span style={{ color: 'var(--muted)' }}>/{c.maxStudents}</span>
+                      </td>
+                      <td>{renderStatusBadge(c.status)}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                          <button className="btn btn-outline btn-xs" onClick={() => openEditModal(c)} title="Sửa lớp">
+                            <Pencil size={12} className="inline-block mr-1" /> Sửa
+                          </button>
+                          {c.status !== 'CANCELLED' && (
+                            <button className="btn btn-ghost btn-xs" onClick={() => handleCancelClass(c)} title="Hủy mở lớp">
+                              <Ban size={12} className="inline-block mr-1" /> Hủy
+                            </button>
+                          )}
+                          <button className="btn btn-danger btn-xs" onClick={() => handleDeleteClass(c)} title="Xóa lớp">
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            <PaginationBar meta={meta} onPageChange={setPage} />
+          </>
         )}
       </div>
 
@@ -263,28 +368,16 @@ export default function Classes() {
               <div className="grid2">
                 <div className="fg">
                   <label className="fl">Môn học (*)</label>
-                  <select
-                    className="fc"
-                    value={currentClass.courseId}
-                    onChange={(e) => handleCourseSemesterChange('courseId', e.target.value)}
-                  >
+                  <select className="fc" value={currentClass.courseId} onChange={(e) => handleCourseSemesterChange('courseId', e.target.value)}>
                     <option value="">-- Chọn Môn học --</option>
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name} ({c.code})</option>
-                    ))}
+                    {courses.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.code})</option>)}
                   </select>
                 </div>
                 <div className="fg">
                   <label className="fl">Học kỳ (*)</label>
-                  <select
-                    className="fc"
-                    value={currentClass.semesterId}
-                    onChange={(e) => handleCourseSemesterChange('semesterId', e.target.value)}
-                  >
+                  <select className="fc" value={currentClass.semesterId} onChange={(e) => handleCourseSemesterChange('semesterId', e.target.value)}>
                     <option value="">-- Chọn Học kỳ --</option>
-                    {semesters.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
-                    ))}
+                    {semesters.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
                   </select>
                 </div>
               </div>
@@ -292,61 +385,33 @@ export default function Classes() {
               <div className="grid2">
                 <div className="fg">
                   <label className="fl">Mã lớp (*)</label>
-                  <input
-                    className="fc"
-                    value={currentClass.code}
-                    onChange={(e) => setCurrentClass({ ...currentClass, code: e.target.value })}
-                    placeholder="VD: INT101-HK2-01"
-                  />
+                  <input className="fc" value={currentClass.code} onChange={(e) => setCurrentClass({ ...currentClass, code: e.target.value })} placeholder="VD: INT101-HK2-01" />
                 </div>
                 <div className="fg">
                   <label className="fl">Sĩ số tối đa (*)</label>
-                  <input
-                    type="number"
-                    className="fc"
-                    min="1"
-                    max="500"
-                    value={currentClass.maxStudents}
-                    onChange={(e) => setCurrentClass({ ...currentClass, maxStudents: e.target.value })}
-                  />
+                  <input type="number" className="fc" min="1" max="500" value={currentClass.maxStudents} onChange={(e) => setCurrentClass({ ...currentClass, maxStudents: e.target.value })} />
                 </div>
               </div>
 
               <div className="grid2">
                 <div className="fg">
                   <label className="fl">Giảng viên (để trống = Tự động xếp)</label>
-                  <select
-                    className="fc"
-                    value={currentClass.teacherId}
-                    onChange={(e) => setCurrentClass({ ...currentClass, teacherId: e.target.value })}
-                  >
+                  <select className="fc" value={currentClass.teacherId} onChange={(e) => setCurrentClass({ ...currentClass, teacherId: e.target.value })}>
                     <option value="">-- Tự động phân công (Min-Load) --</option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>{t.teacherCode} - {t.fullName}</option>
-                    ))}
+                    {teachers.map((t) => <option key={t.id} value={t.id}>{t.teacherCode} - {t.fullName}</option>)}
                   </select>
                 </div>
                 <div className="fg">
                   <label className="fl">Cơ sở ưu tiên</label>
-                  <select
-                    className="fc"
-                    value={currentClass.preferredBranchId}
-                    onChange={(e) => setCurrentClass({ ...currentClass, preferredBranchId: e.target.value })}
-                  >
+                  <select className="fc" value={currentClass.preferredBranchId} onChange={(e) => setCurrentClass({ ...currentClass, preferredBranchId: e.target.value })}>
                     <option value="">-- Bất kỳ --</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
+                    {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="fg" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input
-                  type="checkbox"
-                  checked={currentClass.autoSchedule}
-                  onChange={(e) => setCurrentClass({ ...currentClass, autoSchedule: e.target.checked })}
-                />
+                <input type="checkbox" checked={currentClass.autoSchedule} onChange={(e) => setCurrentClass({ ...currentClass, autoSchedule: e.target.checked })} />
                 <label>Tự động tìm phòng &amp; xếp thời khóa biểu không xung đột</label>
               </div>
 
@@ -354,53 +419,77 @@ export default function Classes() {
                 <div className="grid3">
                   <div className="fg">
                     <label className="fl">Ngày bắt đầu học (*)</label>
-                    <input
-                      type="date"
-                      className="fc"
-                      value={currentClass.effectiveFrom}
-                      onChange={(e) => setCurrentClass({ ...currentClass, effectiveFrom: e.target.value })}
-                    />
+                    <input type="date" className="fc" value={currentClass.effectiveFrom} onChange={(e) => setCurrentClass({ ...currentClass, effectiveFrom: e.target.value })} />
                   </div>
                   <div className="fg">
                     <label className="fl">Số buổi / tuần</label>
-                    <input
-                      type="number"
-                      className="fc"
-                      min="1"
-                      max="6"
-                      value={currentClass.sessionsPerWeek}
-                      onChange={(e) => setCurrentClass({ ...currentClass, sessionsPerWeek: e.target.value })}
-                    />
+                    <input type="number" className="fc" min="1" max="6" value={currentClass.sessionsPerWeek} onChange={(e) => setCurrentClass({ ...currentClass, sessionsPerWeek: e.target.value })} />
                   </div>
                   <div className="fg">
                     <label className="fl">Số tiết / buổi</label>
-                    <input
-                      type="number"
-                      className="fc"
-                      min="1"
-                      max="5"
-                      value={currentClass.periodsPerSession}
-                      onChange={(e) => setCurrentClass({ ...currentClass, periodsPerSession: e.target.value })}
-                    />
+                    <input type="number" className="fc" min="1" max="5" value={currentClass.periodsPerSession} onChange={(e) => setCurrentClass({ ...currentClass, periodsPerSession: e.target.value })} />
                   </div>
                 </div>
               )}
 
               <div className="fg">
                 <label className="fl">Ghi chú</label>
-                <textarea
-                  className="fc"
-                  rows="2"
-                  value={currentClass.notes}
-                  onChange={(e) => setCurrentClass({ ...currentClass, notes: e.target.value })}
-                  placeholder="Ghi chú lớp học phần..."
-                />
+                <textarea className="fc" rows="2" value={currentClass.notes} onChange={(e) => setCurrentClass({ ...currentClass, notes: e.target.value })} placeholder="Ghi chú lớp học phần..." />
               </div>
             </div>
             <div className="modal-ft">
               <button className="btn btn-ghost" onClick={() => setCModal(false)}>Hủy</button>
               <button className="btn btn-blue" onClick={handleCreateClass} disabled={saving}>
                 <Save className="w-4 h-4 inline-block mr-2" /> {saving ? 'Đang tạo...' : 'Tạo lớp học'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editClassModal && (
+        <div className="ov open">
+          <div className="modal" style={{ width: 520 }}>
+            <div className="modal-hd">
+              <span className="modal-title">Cập nhật lớp {editClassModal.code}</span>
+              <button className="close-btn" onClick={() => setEditClassModal(null)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="fg">
+                <label className="fl">Tên lớp</label>
+                <input className="fc" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+              </div>
+              <div className="grid2">
+                <div className="fg">
+                  <label className="fl">Giảng viên phụ trách</label>
+                  <select className="fc" value={editForm.teacherId} onChange={(e) => setEditForm({ ...editForm, teacherId: e.target.value })}>
+                    <option value="">-- Chưa phân công --</option>
+                    {teachers.map((t) => <option key={t.id} value={t.id}>{t.teacherCode} - {t.fullName}</option>)}
+                  </select>
+                </div>
+                <div className="fg">
+                  <label className="fl">Sĩ số tối đa</label>
+                  <input type="number" className="fc" min="1" max="500" value={editForm.maxStudents} onChange={(e) => setEditForm({ ...editForm, maxStudents: e.target.value })} />
+                </div>
+              </div>
+              <div className="fg">
+                <label className="fl">Trạng thái lớp</label>
+                <select className="fc" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
+                  <option value="OPEN">OPEN (Mở đăng ký)</option>
+                  <option value="ONGOING">ONGOING (Đang học)</option>
+                  <option value="COMPLETED">COMPLETED (Đã kết thúc)</option>
+                  <option value="CANCELLED">CANCELLED (Đã hủy)</option>
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">Ghi chú</label>
+                <textarea className="fc" rows="2" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} />
+              </div>
+            </div>
+            <div className="modal-ft">
+              <button className="btn btn-ghost" onClick={() => setEditClassModal(null)}>Hủy</button>
+              <button className="btn btn-blue" onClick={handleUpdateClass} disabled={saving}>
+                <Save className="w-4 h-4 inline-block mr-1" /> {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
             </div>
           </div>

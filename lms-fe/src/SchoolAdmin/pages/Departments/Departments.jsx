@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Edit, CheckCircle2, XCircle, AlertTriangle, Save } from 'lucide-react';
 import {
   getDepartments,
@@ -6,11 +6,15 @@ import {
   updateDepartment,
   deleteDepartment,
 } from '../../schoolAdminApi';
+import PaginationBar from '../../components/PaginationBar';
+import { paginateStudentGroups } from '../../utils/studentGrouping';
 
 export default function Departments() {
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [currentDept, setCurrentDept] = useState({ id: null, code: '', name: '', description: '', isActive: true });
@@ -37,6 +41,23 @@ export default function Departments() {
   useEffect(() => {
     fetchDepartments();
   }, [fetchDepartments]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return departments;
+    return departments.filter((d) =>
+      `${d.code || ''} ${d.name || ''} ${d.description || ''}`.toLowerCase().includes(q)
+    );
+  }, [departments, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
+
+  const { pagedGroups: pagedDepartments, meta } = useMemo(
+    () => paginateStudentGroups(filtered, page, 12),
+    [filtered, page]
+  );
 
   const openAddModal = () => {
     setIsEditMode(false);
@@ -95,10 +116,23 @@ export default function Departments() {
   return (
     <div className="page">
       <div className="ph">
-        <div className="ph-title">Khoa / Bộ môn</div>
+        <div>
+          <div className="ph-title">Khoa / Bộ môn</div>
+          <div className="ph-sub">{filtered.length} khoa / bộ môn</div>
+        </div>
         <button className="btn btn-blue btn-sm" onClick={openAddModal}>
           + Thêm khoa mới
         </button>
+      </div>
+
+      <div className="filter-bar">
+        <input
+          className="fc"
+          style={{ maxWidth: 280 }}
+          placeholder="Tìm theo mã khoa, tên khoa..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       <div className="card">
@@ -108,47 +142,46 @@ export default function Departments() {
             <XCircle className="w-4 h-4 inline-block mr-2" /> {error}
           </p>
         )}
-        {!loading && !error && departments.length === 0 && (
-          <p style={{ padding: 20 }}>Chưa có khoa nào trong hệ thống.</p>
+        {!loading && !error && pagedDepartments.length === 0 && (
+          <p style={{ padding: 20 }}>Không có khoa nào phù hợp.</p>
         )}
-        {!loading && !error && departments.length > 0 && (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Mã khoa</th>
-                <th>Tên khoa</th>
-                <th>Mô tả</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {departments.map((dept, idx) => (
-                <tr key={dept.id}>
-                  <td>{idx + 1}</td>
-                  <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{dept.code}</td>
-                  <td>{dept.name}</td>
-                  <td>{dept.description || '—'}</td>
-                  <td>
-                    {dept.isActive ? (
-                      <span className="badge b-green">Hoạt động</span>
-                    ) : (
-                      <span className="badge b-gray">Tạm ngưng</span>
-                    )}
-                  </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
-                    <button className="btn btn-ghost btn-xs" onClick={() => openEditModal(dept)}>
-                      Sửa
-                    </button>
-                    <button className="btn btn-danger btn-xs" onClick={() => handleDelete(dept.id)}>
-                      Xóa
-                    </button>
-                  </td>
+        {!loading && !error && pagedDepartments.length > 0 && (
+          <>
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Mã khoa</th>
+                  <th>Tên khoa</th>
+                  <th>Mô tả</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {pagedDepartments.map((dept, idx) => (
+                  <tr key={dept.id}>
+                    <td>{(meta.pageNumber - 1) * meta.pageSize + idx + 1}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{dept.code}</td>
+                    <td>{dept.name}</td>
+                    <td>{dept.description || '—'}</td>
+                    <td>
+                      {dept.isActive ? (
+                        <span className="badge b-green">Hoạt động</span>
+                      ) : (
+                        <span className="badge b-gray">Tạm ngưng</span>
+                      )}
+                    </td>
+                    <td style={{ display: 'flex', gap: 6 }}>
+                      <button className="btn btn-ghost btn-xs" onClick={() => openEditModal(dept)}>Sửa</button>
+                      <button className="btn btn-danger btn-xs" onClick={() => handleDelete(dept.id)}>Xóa</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <PaginationBar meta={meta} onPageChange={setPage} />
+          </>
         )}
       </div>
 

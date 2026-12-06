@@ -47,7 +47,7 @@ const Dashboard = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="stat-card shadow-sm" style={{ background: 'linear-gradient(135deg,#6B4FA0,#8B6BBF)' }}>
+        <div className="stat-card shadow-sm" style={{ background: 'linear-gradient(135deg,#0d3a82,#1565c0)' }}>
           <div className="text-white text-xs opacity-85 font-semibold tracking-wider flex items-center gap-1.5">
             <BookOpen className="w-4 h-4" /> TỔNG LỚP PHỤ TRÁCH
           </div>
@@ -93,14 +93,14 @@ const Dashboard = () => {
                     const att = summaryByClassId.get(cls.id);
                     return (
                       <tr key={cls.id} className="border-b last:border-0 hover:bg-gray-50">
-                        <td className="py-3 text-purple-700 font-bold">{cls.code}</td>
+                        <td className="py-3 text-[#1565c0] font-bold">{cls.code}</td>
                         <td className="py-3 font-semibold text-gray-700">{cls.course?.name || cls.name}</td>
                         <td className="py-3 text-center text-gray-600">
                           {cls.enrolledCount} / {cls.maxStudents}
                         </td>
                         <td className="py-3 text-center text-gray-600">{att?.totalRecorded ?? 0}</td>
                         <td className="py-3 text-center">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#1565c0]">
                             {cls.status}
                           </span>
                         </td>
@@ -117,7 +117,7 @@ const Dashboard = () => {
 
         <div className="card p-5 shadow-sm">
           <h3 className="font-bold text-gray-700 mb-4 border-b pb-2 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-purple-600" /> Thông báo mới nhất
+            <Bell className="w-4 h-4 text-[#1565c0]" /> Thông báo mới nhất
           </h3>
           {notifications.length > 0 ? (
             <ul className="space-y-3">

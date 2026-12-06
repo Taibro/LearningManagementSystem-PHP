@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import SimpleBar from 'simplebar-react';
-import { BarChart, CalendarDays, FileText, Settings, User, DollarSign, FolderOpen, Check, ChevronDown, LineChart, Calendar, MessageSquare, LayoutDashboard, Star } from 'lucide-react';
+import {
+  BarChart,
+  CalendarDays,
+  FileText,
+  Settings,
+  User,
+  DollarSign,
+  FolderOpen,
+  Check,
+  ChevronDown,
+  LineChart,
+  Calendar,
+  MessageSquare,
+  LayoutDashboard,
+  Star,
+} from 'lucide-react';
 
-const Sidebar = () => {
+const Sidebar = ({ isOpen = false, onClose }) => {
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(true);
   const rawSchoolName = localStorage.getItem('schoolName') || 'Đại học Công Thương TP.HCM';
   const schoolName = rawSchoolName.replace(/\n/g, ' ');
@@ -11,41 +26,47 @@ const Sidebar = () => {
 
   const navClass = ({ isActive }) =>
     `px-4 py-2.5 text-white text-[13px] flex items-center gap-3 transition-all no-underline font-medium mx-2 my-0 rounded-lg outline-none ${
-      isActive ? 'bg-white/20 border-l-[3px] border-[#F5A623] shadow-md' : 'hover:bg-white/10 text-gray-100'
+      isActive ? 'bg-white/20 border-l-[3px] border-[#F5A623] shadow-md font-semibold' : 'hover:bg-white/10 text-blue-50'
     }`;
 
   const subNavClass = ({ isActive }) =>
     `block px-12 py-2 text-[13px] no-underline transition-all duration-200 ${
-      isActive ? 'text-[#F5A623] font-bold bg-white/5' : 'text-purple-100 hover:text-white hover:bg-white/5'
+      isActive ? 'text-[#F5A623] font-bold bg-white/10' : 'text-blue-100 hover:text-white hover:bg-white/10'
     }`;
 
   return (
     <aside
-      className="w-64 flex-shrink-0 h-screen flex flex-col z-10 text-white shadow-2xl overflow-hidden"
-      style={{ background: 'linear-gradient(180deg, #4A3570 0%, #6B4FA0 60%, #8B6BBF 100%)' }}
+      className={`fixed inset-y-0 left-0 lg:static w-64 flex-shrink-0 h-screen flex flex-col z-40 text-white shadow-2xl overflow-hidden transition-transform duration-200 ${
+        isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+      }`}
+      style={{ background: 'linear-gradient(180deg, #0d3a82 0%, #1565c0 65%, #1a6fb5 100%)' }}
+      onClick={(e) => {
+        if (onClose && e.target.closest('a')) onClose();
+      }}
     >
-      <div className="p-4 pb-2 border-b border-white/15 shrink-0">
+      <div className="p-4 pb-3 border-b border-white/15 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-[#6B4FA0] text-sm shadow-inner text-center leading-none tracking-tighter shrink-0">
+          <div className="w-10 h-10 bg-[#ff9800] rounded-lg flex items-center justify-center font-bold text-white text-sm shadow-inner text-center leading-none tracking-tighter shrink-0">
             {schoolShort}
           </div>
           <div className="overflow-hidden">
-            <div 
+            <div
               className="font-bold text-[12px] leading-tight text-white uppercase tracking-tighter"
               style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
             >
               {schoolName}
             </div>
+            <div className="text-[10px] text-white/65 mt-0.5">E-Office Giảng viên</div>
           </div>
         </div>
       </div>
 
       <SimpleBar className="flex-1 min-h-0 pb-4 sidebar-scroll">
-        <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">E-OFFICE</div>
+        <div className="text-[10px] tracking-[1.5px] uppercase text-white/50 px-6 pt-3 pb-1 font-black">E-OFFICE</div>
         <NavLink to="/dashboard" className={navClass}><LayoutDashboard className="w-4 h-4 inline-block mr-2" /> Tổng quan</NavLink>
         <NavLink to="/chat" className={navClass}><MessageSquare className="w-4 h-4 inline-block mr-2" /> Nhóm chat lớp học</NavLink>
 
-        <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-2 pb-1 font-black">CÔNG TÁC GIẢNG DẠY</div>
+        <div className="text-[10px] tracking-[1.5px] uppercase text-white/50 px-6 pt-2 pb-1 font-black">CÔNG TÁC GIẢNG DẠY</div>
 
         <NavLink to="/profile" className={navClass}><User className="w-4 h-4 inline-block mr-2" /> Hồ sơ cá nhân</NavLink>
         <NavLink to="/salary" className={navClass}><DollarSign className="w-4 h-4 inline-block mr-2" /> Thông tin lương</NavLink>
@@ -58,16 +79,17 @@ const Sidebar = () => {
             onClick={() => setIsAttendanceOpen(!isAttendanceOpen)}
           >
             <div className="flex items-center gap-3">
-              <span className="text-gray-100 opacity-80"><Check className="w-4 h-4 inline-block mr-2" /></span>
+              <span className="text-blue-100 opacity-85"><Check className="w-4 h-4 inline-block mr-2" /></span>
               <span>Chuyên cần - Rèn luyện</span>
             </div>
-            <span className={`transition-transform duration-300 text-[10px] ${isAttendanceOpen ? 'rotate-180' : ''}`}><ChevronDown className="w-4 h-4 inline-block mr-2" /></span>
+            <span className={`transition-transform duration-300 text-[10px] ${isAttendanceOpen ? 'rotate-180' : ''}`}>
+              <ChevronDown className="w-4 h-4 inline-block mr-2" />
+            </span>
           </div>
 
           <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isAttendanceOpen ? 'max-h-64 bg-black/10' : 'max-h-0'}`}>
             <NavLink to="/attendance" className={subNavClass}>Điểm danh sinh viên</NavLink>
             <NavLink to="/qr-code" className={subNavClass}>Điểm danh QR Code</NavLink>
-            {/* <NavLink to="/assessment" className={subNavClass}>Phiếu đánh giá</NavLink> */}
           </div>
         </div>
 
@@ -77,9 +99,8 @@ const Sidebar = () => {
         <NavLink to="/statistics" className={navClass}><CalendarDays className="w-4 h-4 inline-block mr-2" /> Thống kê giảng dạy</NavLink>
         <NavLink to="/survey" className={navClass}><Star className="w-4 h-4 inline-block mr-2" /> Đánh giá từ SV</NavLink>
 
-        <div className="text-[10px] tracking-[1.5px] uppercase text-white/40 px-6 pt-3 pb-1 font-black">HỆ THỐNG</div>
+        <div className="text-[10px] tracking-[1.5px] uppercase text-white/50 px-6 pt-3 pb-1 font-black">HỆ THỐNG</div>
         <NavLink to="/settings" className={navClass}><Settings className="w-4 h-4 inline-block mr-2" /> Cài đặt hệ thống</NavLink>
-
       </SimpleBar>
     </aside>
   );

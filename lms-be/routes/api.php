@@ -25,6 +25,7 @@ use App\Http\Controllers\SchoolAdmin\SchoolAdminPortalController;
 use App\Http\Controllers\Storage\FileUploadController;
 use App\Http\Controllers\Student\AiChatbotController;
 use App\Http\Controllers\Student\StudentProfileController;
+use App\Http\Middleware\TenantReadCacheMiddleware;
 use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -34,7 +35,7 @@ use Illuminate\Support\Facades\Route;
 | Versioned API Routes (e.g. /api/{version}/health, /api/{version}/auth/login)
 |--------------------------------------------------------------------------
 */
-Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttle:api')->group(function () {
+Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware(['throttle:api', TenantReadCacheMiddleware::class])->group(function () {
     Route::get('/health', HealthController::class)->name('version.health');
     Route::get('/schools/active', [AuthController::class, 'activeSchools'])->name('version.schools.active');
 
@@ -254,12 +255,53 @@ Route::prefix('{version}')->where(['version' => 'v[0-9]+'])->middleware('throttl
             Route::put('/courses/{id}', [SchoolAdminPortalController::class, 'updateCourse']);
             Route::delete('/courses/{id}', [SchoolAdminPortalController::class, 'destroyCourse']);
 
+            Route::get('/roles', [SchoolAdminPortalController::class, 'roles']);
             Route::get('/users', [SchoolAdminPortalController::class, 'users']);
+            Route::post('/users', [SchoolAdminPortalController::class, 'storeUser']);
+            Route::put('/users/{id}', [SchoolAdminPortalController::class, 'updateUser']);
+            Route::post('/users/{id}/reset-password', [SchoolAdminPortalController::class, 'resetUserPassword']);
             Route::patch('/users/{id}/status', [SchoolAdminPortalController::class, 'updateUserStatus']);
+            Route::delete('/users/{id}', [SchoolAdminPortalController::class, 'destroyUser']);
+
             Route::get('/students', [SchoolAdminPortalController::class, 'students']);
+            Route::get('/students/{id}/detail', [SchoolAdminPortalController::class, 'studentDetail']);
+            Route::post('/students', [SchoolAdminPortalController::class, 'storeStudent']);
+            Route::put('/students/{id}', [SchoolAdminPortalController::class, 'updateStudent']);
+            Route::post('/students/{id}/reset-password', [SchoolAdminPortalController::class, 'resetStudentPassword']);
+            Route::delete('/students/{id}', [SchoolAdminPortalController::class, 'destroyStudent']);
+
             Route::get('/teachers', [SchoolAdminPortalController::class, 'teachers']);
+            Route::post('/teachers', [SchoolAdminPortalController::class, 'storeTeacher']);
+            Route::put('/teachers/{id}', [SchoolAdminPortalController::class, 'updateTeacher']);
+            Route::delete('/teachers/{id}', [SchoolAdminPortalController::class, 'destroyTeacher']);
+
+            Route::put('/classes/{id}', [SchoolAdminPortalController::class, 'updateClass']);
+            Route::delete('/classes/{id}', [SchoolAdminPortalController::class, 'destroyClass']);
+
+            Route::get('/schedules', [SchoolAdminPortalController::class, 'schedules']);
+            Route::post('/schedules', [SchoolAdminPortalController::class, 'storeSchedule']);
+            Route::put('/schedules/{id}', [SchoolAdminPortalController::class, 'updateSchedule']);
+            Route::delete('/schedules/{id}', [SchoolAdminPortalController::class, 'destroySchedule']);
+
             Route::get('/enrollments', [SchoolAdminPortalController::class, 'enrollments']);
+            Route::post('/enrollments', [SchoolAdminPortalController::class, 'storeEnrollment']);
+            Route::put('/enrollments/{id}', [SchoolAdminPortalController::class, 'updateEnrollment']);
+            Route::delete('/enrollments/{id}', [SchoolAdminPortalController::class, 'destroyEnrollment']);
+
+            Route::post('/attendance', [SchoolAdminPortalController::class, 'storeAttendance']);
+            Route::put('/attendance/{id}', [SchoolAdminPortalController::class, 'updateAttendance']);
+            Route::delete('/attendance/{id}', [SchoolAdminPortalController::class, 'destroyAttendance']);
+
+            Route::get('/grades', [SchoolAdminPortalController::class, 'gradeSummaries']);
+            Route::post('/grades/recalculate', [SchoolAdminPortalController::class, 'recalculateGrades']);
+            Route::put('/grades/{id}', [SchoolAdminPortalController::class, 'updateGradeSummary']);
+
+            Route::get('/notifications', [SchoolAdminPortalController::class, 'adminNotifications']);
             Route::post('/notifications/broadcast', [SchoolAdminPortalController::class, 'broadcastNotification']);
+            Route::delete('/notifications/{id}', [SchoolAdminPortalController::class, 'destroyNotification']);
+
+            Route::get('/settings', [SchoolAdminPortalController::class, 'schoolSettings']);
+            Route::put('/settings', [SchoolAdminPortalController::class, 'updateSchoolSettings']);
 
             Route::post('/semesters/{semesterId}/batch-generate', [BatchTimetableController::class, 'generate'])
                 ->name('version.school-admin.semesters.batch-generate');

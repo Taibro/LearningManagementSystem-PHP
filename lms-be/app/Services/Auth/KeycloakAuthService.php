@@ -16,6 +16,7 @@ use App\DTOs\Auth\Verify2faRequestDto;
 use App\DTOs\Auth\VerifyLogin2faRequestDto;
 use App\DTOs\Auth\VerifyLogin2faResponseDto;
 use App\DTOs\Common\MessageResponseDto;
+use App\Models\Role;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -23,8 +24,11 @@ use App\Models\User;
 use App\Repositories\Contracts\RepositoryWrapperInterface;
 use App\Services\Contracts\AuthServiceInterface;
 use App\Services\Database\PostgresContextService;
+use App\Support\TenantCache;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -40,20 +44,90 @@ class KeycloakAuthService implements AuthServiceInterface
      */
     public function getActiveSchools(): array
     {
-        $schools = $this->repositories->asSystemOwner(
-            fn () => $this->repositories->schools()->getActiveSchools()
-        );
+        return Cache::remember('active_schools_v1', 300, function (): array {
+            $schools = $this->repositories->asSystemOwner(
+                fn () => $this->repositories->schools()->getActiveSchools()
+            );
 
-        return $schools
-            ->map(static fn (School $school): SchoolResponseDto => new SchoolResponseDto(
-                id: (int) $school->id,
-                value: (string) $school->code,
-                code: (string) $school->code,
-                label: (string) $school->name,
-                name: (string) $school->name,
-            ))
-            ->values()
-            ->all();
+            return $schools
+                ->map(static fn (School $school): SchoolResponseDto => new SchoolResponseDto(
+                    id: (int) $school->id,
+                    value: (string) $school->code,
+                    code: (string) $school->code,
+                    label: (string) $school->name,
+                    name: (string) $school->name,
+                ))
+                ->values()
+                ->all();
+        });
+    }
+
+    /**
+     * Resolve authenticated user fast from cached snapshot (0 SQL queries on cache hit).
+     * Falls back to full DB sync only on cache miss or user version invalidation.
+     */
+    public function resolveAuthenticatedUser(object $payload, string $primaryRole, ?School $school = null): User
+    {
+        $keycloakId = (string) ($payload->sub ?? '');
+        $email = strtolower(trim((string) ($payload->email ?? '')));
+        $jwtSchoolId = (int) ($payload->school_id ?? 0);
+        $jwtSchoolCode = isset($payload->school_code) ? strtoupper((string) $payload->school_code) : '';
+        $schoolScope = $school?->id ?? ($jwtSchoolId > 0 ? $jwtSchoolId : $jwtSchoolCode);
+
+        $cacheKey = 'jwt_auth_snap_v1:' . hash('sha256', "{$keycloakId}|{$email}|{$primaryRole}|{$schoolScope}");
+
+        return $this->resolveUserFromSnapshotCache($cacheKey, $payload, $primaryRole, $school);
+    }
+
+    private function resolveUserFromSnapshotCache(string $cacheKey, object $payload, string $primaryRole, ?School $school): User
+    {
+        $snap = Cache::get($cacheKey);
+        if (is_array($snap) && isset($snap['user']['id'])) {
+            $userId = (int) $snap['user']['id'];
+            if (TenantCache::userVersion($userId) === (int) ($snap['ver'] ?? 0)) {
+                $user = new User;
+                $user->setRawAttributes($snap['user'], true);
+                $user->exists = true;
+                $user->setConnection('pgsql');
+
+                if (is_array($snap['student'] ?? null)) {
+                    $student = new Student;
+                    $student->setRawAttributes($snap['student'], true);
+                    $student->exists = true;
+                    $student->setConnection('pgsql');
+                    $user->setRelation('student', $student);
+                }
+
+                if (is_array($snap['teacher'] ?? null)) {
+                    $teacher = new Teacher;
+                    $teacher->setRawAttributes($snap['teacher'], true);
+                    $teacher->exists = true;
+                    $teacher->setConnection('pgsql');
+                    $user->setRelation('teacher', $teacher);
+                }
+
+                if (is_array($snap['roles'] ?? null)) {
+                    $user->setRelation('roles', Role::hydrate($snap['roles'], 'pgsql'));
+                }
+
+                return $user;
+            }
+        }
+
+        $user = $this->syncUserWithDatabase($payload, $primaryRole, $school);
+        $user->loadMissing(['student', 'teacher', 'roles']);
+
+        $newSnap = [
+            'ver' => TenantCache::userVersion((int) $user->id),
+            'user' => $user->getAttributes(),
+            'student' => $user->student instanceof Student ? $user->student->getAttributes() : null,
+            'teacher' => $user->teacher instanceof Teacher ? $user->teacher->getAttributes() : null,
+            'roles' => $user->roles->map(static fn (Role $r): array => $r->getAttributes())->values()->all(),
+        ];
+
+        Cache::put($cacheKey, $newSnap, 300);
+
+        return $user;
     }
 
     /**
@@ -712,6 +786,126 @@ class KeycloakAuthService implements AuthServiceInterface
         }
 
         return $keycloakId;
+    }
+
+    /**
+     * Provision a new user in Keycloak and assign their realm role.
+     */
+    public function provisionUserInKeycloak(
+        string $username,
+        string $email,
+        string $fullName,
+        string $password,
+        string $roleName,
+        ?School $school,
+        string $userCode
+    ): string {
+        return $this->createKeycloakUser(
+            $username,
+            $email,
+            $fullName,
+            $password,
+            $roleName,
+            $school,
+            $userCode
+        );
+    }
+
+    /**
+     * Admin-initiated password reset in Keycloak and local database.
+     */
+    public function adminResetPassword(User $user, string $newPassword): void
+    {
+        if (! empty($user->keycloak_id)) {
+            $adminToken = $this->getKeycloakAdminToken();
+            $baseUrl = config('keycloak.base_url');
+            $realm = config('keycloak.realm', 'lms');
+
+            $resp = Http::withToken($adminToken)
+                ->timeout((int) config('keycloak.http_timeout', 10))
+                ->withOptions(['verify' => (bool) config('keycloak.verify_ssl', true)])
+                ->put("{$baseUrl}/admin/realms/{$realm}/users/{$user->keycloak_id}/reset-password", [
+                    'type' => 'password',
+                    'value' => $newPassword,
+                    'temporary' => false,
+                ]);
+
+            if (! $resp->successful()) {
+                $errBody = $resp->json();
+                $errMsg = $errBody['errorMessage'] ?? $errBody['error'] ?? ('HTTP '.$resp->status());
+                throw new RuntimeException("Không thể đặt lại mật khẩu trên Keycloak: {$errMsg}");
+            }
+        }
+
+        $user->update(['password_hash' => Hash::make($newPassword)]);
+    }
+
+    /**
+     * Enable or disable user in Keycloak without deadlocking if Keycloak entry is missing.
+     */
+    public function adminSetUserEnabled(User $user, bool $enabled): void
+    {
+        if (empty($user->keycloak_id)) {
+            return;
+        }
+
+        try {
+            $adminToken = $this->getKeycloakAdminToken();
+            $baseUrl = config('keycloak.base_url');
+            $realm = config('keycloak.realm', 'lms');
+
+            $resp = Http::withToken($adminToken)
+                ->timeout((int) config('keycloak.http_timeout', 10))
+                ->withOptions(['verify' => (bool) config('keycloak.verify_ssl', true)])
+                ->put("{$baseUrl}/admin/realms/{$realm}/users/{$user->keycloak_id}", [
+                    'enabled' => $enabled,
+                ]);
+
+            if (! $resp->successful() && $resp->status() !== 404) {
+                Log::warning('Keycloak user enable/disable sync failed', [
+                    'user_id' => $user->id,
+                    'keycloak_id' => $user->keycloak_id,
+                    'status' => $resp->status(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Keycloak adminSetUserEnabled exception: '.$e->getMessage(), [
+                'user_id' => $user->id,
+            ]);
+        }
+    }
+
+    /**
+     * Delete user in Keycloak (ignores 404 gracefully).
+     */
+    public function adminDeleteKeycloakUser(User $user): void
+    {
+        if (empty($user->keycloak_id)) {
+            return;
+        }
+
+        try {
+            $adminToken = $this->getKeycloakAdminToken();
+            $baseUrl = config('keycloak.base_url');
+            $realm = config('keycloak.realm', 'lms');
+
+            $resp = Http::withToken($adminToken)
+                ->timeout((int) config('keycloak.http_timeout', 10))
+                ->withOptions(['verify' => (bool) config('keycloak.verify_ssl', true)])
+                ->delete("{$baseUrl}/admin/realms/{$realm}/users/{$user->keycloak_id}");
+
+            if (! $resp->successful() && $resp->status() !== 404) {
+                Log::warning('Keycloak user delete sync failed', [
+                    'user_id' => $user->id,
+                    'keycloak_id' => $user->keycloak_id,
+                    'status' => $resp->status(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Keycloak adminDeleteKeycloakUser exception: '.$e->getMessage(), [
+                'user_id' => $user->id,
+            ]);
+        }
     }
 
     /**

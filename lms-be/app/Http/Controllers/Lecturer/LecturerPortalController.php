@@ -21,10 +21,15 @@ use OpenApi\Attributes as OA;
 final class LecturerPortalController extends Controller
 {
     #[OA\Get(path: self::API_PREFIX . '/lecturer/profile', operationId: 'getLecturerProfile', tags: ['Lecturer Portal'], summary: 'Get lecturer profile', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Profile retrieved')])]
-    public function profile(Request $request): JsonResponse
+    public function profile(Request $request, FileStorageServiceInterface $fileStorage): JsonResponse
     {
         [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
         $teacher->loadMissing(['user', 'department']);
+        $actor->loadMissing('avatarUpload');
+
+        $avatarUrl = $actor->avatarUpload !== null
+            ? $fileStorage->tryGenerateSingleDownloadUrl($actor->avatarUpload)
+            : null;
 
         return response()->json([
             'id' => $teacher->teachers_id,
@@ -36,6 +41,7 @@ final class LecturerPortalController extends Controller
             'qualification' => $teacher->qualification,
             'hireDate' => $teacher->hire_date?->toDateString(),
             'status' => $teacher->status,
+            'avatarUrl' => $avatarUrl,
             'department' => $teacher->department !== null ? [
                 'id' => $teacher->department->departments_id,
                 'code' => $teacher->department->code,
@@ -46,22 +52,40 @@ final class LecturerPortalController extends Controller
     }
 
     #[OA\Put(path: self::API_PREFIX . '/lecturer/profile', operationId: 'updateLecturerProfile', tags: ['Lecturer Portal'], summary: 'Update lecturer profile', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Profile updated')])]
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(Request $request, FileStorageServiceInterface $fileStorage): JsonResponse
     {
-        [, $actor, $teacher] = $this->resolveLecturer($request);
+        [$schoolId, $actor, $teacher] = $this->resolveLecturer($request);
 
         $validated = $request->validate([
             'fullName' => ['sometimes', 'required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'specialization' => ['nullable', 'string', 'max:255'],
             'qualification' => ['nullable', 'string', 'max:255'],
+            'avatarUploadId' => ['nullable', 'integer'],
         ]);
 
-        if (array_key_exists('fullName', $validated) || array_key_exists('phone', $validated)) {
-            $actor->update([
-                'full_name' => $validated['fullName'] ?? $actor->full_name,
-                'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $actor->phone,
-            ]);
+        $userUpdates = [];
+        if (array_key_exists('fullName', $validated)) {
+            $userUpdates['full_name'] = $validated['fullName'];
+        }
+        if (array_key_exists('phone', $validated)) {
+            $userUpdates['phone'] = $validated['phone'];
+        }
+        if (array_key_exists('avatarUploadId', $validated)) {
+            if ($validated['avatarUploadId'] === null) {
+                $userUpdates['avatar_upload_id'] = null;
+            } else {
+                $upload = ImageUpload::query()
+                    ->where('school_id', $schoolId)
+                    ->where('id', (int) $validated['avatarUploadId'])
+                    ->first();
+                abort_if($upload === null || (int) $upload->uploaded_by !== (int) $actor->id, 422, 'Ảnh đại diện không hợp lệ.');
+                $userUpdates['avatar_upload_id'] = $upload->id;
+            }
+        }
+
+        if ($userUpdates !== []) {
+            $actor->update($userUpdates);
         }
 
         if (array_key_exists('specialization', $validated) || array_key_exists('qualification', $validated)) {
@@ -72,12 +96,18 @@ final class LecturerPortalController extends Controller
             ]);
         }
 
+        $actor->refresh()->load('avatarUpload');
+        $avatarUrl = $actor->avatarUpload !== null
+            ? $fileStorage->tryGenerateSingleDownloadUrl($actor->avatarUpload)
+            : null;
+
         return response()->json([
             'message' => 'Cập nhật hồ sơ giảng viên thành công.',
             'fullName' => $actor->full_name,
             'phone' => $actor->phone,
             'specialization' => $teacher->specialization,
             'qualification' => $teacher->qualification,
+            'avatarUrl' => $avatarUrl,
         ]);
     }
 

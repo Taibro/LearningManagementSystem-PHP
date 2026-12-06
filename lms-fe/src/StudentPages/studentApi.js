@@ -25,6 +25,49 @@ export const getProfile = () =>
 export const updateProfile = (payload) =>
   axios.put(`${BASE_URL}/profile`, payload, getHeaders()).then((res) => res.data);
 
+export const uploadStudentAvatar = async (file) => {
+  if (!file) throw new Error('Vui lòng chọn tệp ảnh.');
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Dung lượng ảnh tối đa 5 MB.');
+  }
+
+  const config = getHeaders();
+  const presignRes = await axios.post(
+    `${BASE_URL}/profile/avatar/upload-url`,
+    {
+      contentType: file.type,
+      fileSize: file.size,
+      fileName: file.name,
+    },
+    config
+  );
+
+  const { id, presignedUrl, method, requiredHeaders } = presignRes.data;
+  const putRes = await fetch(presignedUrl, {
+    method: method || 'PUT',
+    headers: {
+      'Content-Type': file.type,
+      ...(requiredHeaders || {}),
+    },
+    body: file,
+  });
+
+  if (!putRes.ok) {
+    throw new Error(`Không thể tải ảnh lên Cloudflare R2 (HTTP ${putRes.status}).`);
+  }
+
+  await axios.post(`${API_BASE_URL}/uploads/${id}/confirm`, {}, config);
+  const dlRes = await axios.get(`${BASE_URL}/profile/avatar/download-url`, {
+    ...config,
+    params: { disposition: 'inline' },
+  });
+  return dlRes.data?.downloadUrl || null;
+};
+
 export const getOverview = () =>
   axios.get(`${BASE_URL}/overview`, getHeaders()).then((res) => res.data);
 

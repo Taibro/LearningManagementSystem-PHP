@@ -17,7 +17,7 @@ export const getSemesters = () =>
 
 export const getClasses = (params = {}) =>
   axios
-    .get(`${API_BASE_URL}/classes`, { ...cfg(), params })
+    .get(`${API_BASE_URL}/classes`, { ...cfg(), params: { mine: 1, ...params } })
     .then((res) => res.data?.items ?? []);
 
 export const getWeeklySchedule = (date) => {

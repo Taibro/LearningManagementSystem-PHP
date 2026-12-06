@@ -202,15 +202,77 @@ final class AcademicCatalogController extends Controller
         return response()->json(['items' => $items]);
     }
 
-    #[OA\Get(path: self::API_PREFIX . '/classes', operationId: 'listClasses', tags: ['Academic Catalog'], summary: 'List classes', security: [['bearerAuth' => []]], parameters: [new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1'))], responses: [new OA\Response(response: 200, description: 'Classes retrieved')])]
+    #[OA\Get(
+        path: self::API_PREFIX . '/classes',
+        operationId: 'listClasses',
+        tags: ['Academic Catalog'],
+        summary: 'List classes (automatically scoped to assigned classes for LECTURER)',
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'version', in: 'path', required: true, schema: new OA\Schema(type: 'string', default: 'v1')),
+            new OA\Parameter(name: 'semesterId', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'mine', in: 'query', required: false, schema: new OA\Schema(type: 'boolean')),
+            new OA\Parameter(name: 'teacherId', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Classes retrieved')]
+    )]
     public function classes(Request $request): JsonResponse
     {
+        /** @var User|null $actor */
+        $actor = $request->user();
         $schoolId = $this->resolveSchoolId($request);
+
+        $rawRoles = $actor !== null
+            ? (array) ($actor->getAttribute('jwt_roles') ?? [$actor->getAttribute('jwt_role')])
+            : [];
+        $roles = array_map(static fn (mixed $r): string => strtoupper(trim((string) $r)), $rawRoles);
+        $isAdmin = in_array('SCHOOL_ADMIN', $roles, true) || in_array('SAAS_ADMIN', $roles, true);
+        $isLecturerOnly = in_array('LECTURER', $roles, true) && ! $isAdmin;
+        $onlyMine = $isLecturerOnly || filter_var($request->query('mine', false), FILTER_VALIDATE_BOOLEAN);
+
         $query = CourseClass::query()
             ->with(['course', 'semester', 'teacher.user', 'schedules.room'])
             ->withCount(['enrollments as enrolled_count' => fn ($q) => $q->where('status', 'ENROLLED')])
             ->where('school_id', $schoolId)
             ->orderByDesc('id');
+
+        if ($onlyMine && $actor !== null) {
+            $myTeacherId = Teacher::query()
+                ->where('school_id', $schoolId)
+                ->where('user_id', $actor->id)
+                ->value('id');
+
+            if ($myTeacherId === null) {
+                return response()->json(['items' => []]);
+            }
+
+            $myTeacherIdInt = (int) $myTeacherId;
+            $query->where(static function ($q) use ($myTeacherIdInt): void {
+                $q->where('teacher_id', $myTeacherIdInt)
+                    ->orWhereHas('teachers', static function ($coTeacherQuery) use ($myTeacherIdInt): void {
+                        $coTeacherQuery->where('teachers.id', $myTeacherIdInt);
+                    });
+            });
+        } elseif ($request->filled('teacherId')) {
+            $teacherParam = (string) $request->query('teacherId');
+            $teacherId = Teacher::query()
+                ->where('school_id', $schoolId)
+                ->where(fn ($q) => ctype_digit($teacherParam) ? $q->where('id', (int) $teacherParam) : $q->where('teachers_id', $teacherParam))
+                ->value('id');
+
+            if ($teacherId === null) {
+                return response()->json(['items' => []]);
+            }
+
+            $teacherIdInt = (int) $teacherId;
+            $query->where(static function ($q) use ($teacherIdInt): void {
+                $q->where('teacher_id', $teacherIdInt)
+                    ->orWhereHas('teachers', static function ($coTeacherQuery) use ($teacherIdInt): void {
+                        $coTeacherQuery->where('teachers.id', $teacherIdInt);
+                    });
+            });
+        }
 
         if ($request->filled('semesterId')) {
             $semParam = (string) $request->query('semesterId');

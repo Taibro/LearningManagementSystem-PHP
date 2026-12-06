@@ -36,15 +36,24 @@ const QRCodeAttendance = () => {
     setTimeout(() => setToast({ show: false, msg: '', type: '' }), 3500);
   };
 
+  const teachingClasses = useMemo(
+    () => classes.filter((c) => c.status !== 'CANCELLED'),
+    [classes]
+  );
+
   useEffect(() => {
-    if (!selectedClassId && (activeClass?.classId || classes.length > 0)) {
-      setSelectedClassId(activeClass?.classId || classes[0].classId || classes[0].id);
+    if (!selectedClassId && (activeClass?.classId || teachingClasses.length > 0)) {
+      const preferred =
+        activeClass && activeClass.status !== 'CANCELLED'
+          ? activeClass.classId
+          : teachingClasses[0]?.classId || teachingClasses[0]?.id || '';
+      if (preferred) setSelectedClassId(preferred);
     }
-  }, [activeClass, classes, selectedClassId]);
+  }, [activeClass, teachingClasses, selectedClassId]);
 
   const currentClass = useMemo(
-    () => classes.find((c) => (c.classId ?? c.id) === selectedClassId) || null,
-    [classes, selectedClassId]
+    () => teachingClasses.find((c) => (c.classId ?? c.id) === selectedClassId) || null,
+    [teachingClasses, selectedClassId]
   );
 
   const schedules = useMemo(() => currentClass?.schedules || [], [currentClass]);
@@ -181,10 +190,10 @@ const QRCodeAttendance = () => {
                   setSessionInfo(null);
                 }}
               >
-                {classes.length === 0 ? (
+                {teachingClasses.length === 0 ? (
                   <option value="">-- Chưa có lớp học phần --</option>
                 ) : (
-                  classes.map((cls) => {
+                  teachingClasses.map((cls) => {
                     const id = cls.classId ?? cls.id;
                     return (
                       <option key={id} value={id}>
@@ -284,11 +293,13 @@ const QRCodeAttendance = () => {
             }`}
           >
             {isActive && sessionInfo?.qrToken ? (
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(sessionInfo.qrToken)}`}
-                alt="QR Code Điểm danh"
-                className="w-56 h-56 rounded-xl shadow-md mix-blend-multiply"
-              />
+              <div className="bg-white p-2 rounded-2xl shadow-md">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=2&data=${encodeURIComponent(sessionInfo.qrToken)}`}
+                  alt="QR Code Điểm danh"
+                  className="w-56 h-56 rounded-lg"
+                />
+              </div>
             ) : (
               <div className="text-center text-gray-400 text-xs font-medium px-6">
                 Chọn lớp học &amp; ca học rồi bấm <b>Mở phiên QR điểm danh</b> để chiếu mã lên màn hình lớp.

@@ -9,10 +9,16 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "vn.vnic.lms"
+      "bundleIdentifier": "vn.vnic.lms",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Cho phép LMS truy cập camera để quét mã QR điểm danh lớp học."
+      }
     },
     "android": {
       "package": "vn.vnic.lms",
+      "permissions": [
+        "CAMERA"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,7 +31,13 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép LMS truy cập camera để quét mã QR điểm danh lớp học."
+        }
+      ]
     ]
   }
 }

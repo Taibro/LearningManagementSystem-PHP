@@ -176,7 +176,7 @@ const Results = () => {
               Lớp học phần
             </label>
             <select
-              className="input-field font-bold text-[#6B4FA0] bg-gray-50"
+              className="input-field font-bold text-[#1565c0] bg-gray-50"
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
             >
@@ -194,15 +194,15 @@ const Results = () => {
               )}
             </select>
           </div>
-          <button onClick={fetchGrades} disabled={!selectedClassId} className="btn-primary shadow-md shadow-purple-200 flex items-center gap-2">
+          <button onClick={fetchGrades} disabled={!selectedClassId} className="btn-primary shadow-md shadow-blue-200 flex items-center gap-2">
             <Search className="w-4 h-4" /> Tải bảng điểm
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
-        <div className="card p-4 text-center shadow-sm border-b-4 border-purple-500">
-          <div className="text-3xl font-black text-purple-700">{summary.avg.toFixed(2)}</div>
+        <div className="card p-4 text-center shadow-sm border-b-4 border-[#1565c0]">
+          <div className="text-3xl font-black text-[#1565c0]">{summary.avg.toFixed(2)}</div>
           <div className="text-[11px] font-bold text-gray-400 uppercase mt-1">Điểm TB lớp</div>
         </div>
         <div className="card p-4 text-center shadow-sm border-b-4 border-green-500">
@@ -226,11 +226,11 @@ const Results = () => {
               <tr className="bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider">
                 <th className="px-3 py-4 text-center font-black text-gray-500">STT</th>
                 <th className="px-3 py-4 text-left font-black text-gray-500">Sinh viên</th>
-                <th className="px-2 py-4 text-center font-black text-[#6B4FA0]">CC (10%)</th>
-                <th className="px-2 py-4 text-center font-black text-[#6B4FA0]">TX1</th>
-                <th className="px-2 py-4 text-center font-black text-[#6B4FA0]">TX2</th>
-                <th className="px-2 py-4 text-center font-black text-[#6B4FA0]">GK (20%)</th>
-                <th className="px-2 py-4 text-center font-black text-[#6B4FA0]">CK (50%)</th>
+                <th className="px-2 py-4 text-center font-black text-[#1565c0]">CC (10%)</th>
+                <th className="px-2 py-4 text-center font-black text-[#1565c0]">TX1</th>
+                <th className="px-2 py-4 text-center font-black text-[#1565c0]">TX2</th>
+                <th className="px-2 py-4 text-center font-black text-[#1565c0]">GK (20%)</th>
+                <th className="px-2 py-4 text-center font-black text-[#1565c0]">CK (50%)</th>
                 <th className="px-3 py-4 text-center font-black text-green-600">Tổng</th>
                 <th className="px-3 py-4 text-center font-black text-gray-500">Điểm chữ</th>
               </tr>
@@ -238,7 +238,7 @@ const Results = () => {
             <tbody>
               {students.length > 0 ? (
                 students.map((st, idx) => (
-                  <tr key={st.studentId} className="hover:bg-purple-50/30 transition-colors border-b border-gray-50">
+                  <tr key={st.studentId} className="hover:bg-blue-50/30 transition-colors border-b border-gray-50">
                     <td className="px-3 py-3 text-center font-bold text-gray-400">{idx + 1}</td>
                     <td className="px-3 py-3">
                       <div className="font-bold text-gray-800">{st.fullName}</div>
@@ -252,7 +252,7 @@ const Results = () => {
                           value={st[field] ?? ''}
                           onChange={(e) => handleGradeChange(st.studentId, field, e.target.value)}
                           className={`w-14 text-center border rounded-lg py-1.5 text-xs font-bold outline-none ${
-                            isLocked ? 'bg-gray-100 border-gray-200 text-gray-500' : 'border-purple-200 focus:border-purple-500 text-purple-700 bg-white'
+                            isLocked ? 'bg-gray-100 border-gray-200 text-gray-500' : 'border-blue-200 focus:border-[#1565c0] text-[#1565c0] bg-white'
                           }`}
                           min="0"
                           max="10"
@@ -297,7 +297,7 @@ const Results = () => {
             className={`px-8 py-2.5 rounded-lg text-sm font-bold shadow-lg flex items-center gap-2 ${
               students.length === 0 || isLocked
                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] text-white hover:opacity-90'
+                : 'bg-gradient-to-r from-[#1565c0] to-[#1a6fb5] text-white hover:opacity-90'
             }`}
           >
             <Save className="w-4 h-4" />

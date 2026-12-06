@@ -19,6 +19,40 @@ const AUTH_LIFECYCLE_SUFFIXES = [
 
 let interceptorsInstalled = false;
 let inFlightRefreshPromise = null;
+const inFlightGetRequests = new Map();
+const shortGetCache = new Map();
+const SHORT_GET_CACHE_TTL_MS = 4000;
+
+function isCacheableGetRequest(config) {
+  const method = String(config?.method || 'get').toLowerCase();
+  if (method !== 'get') return false;
+  if (config?.responseType && config.responseType !== 'json') return false;
+
+  const requestUrl = config?.baseURL
+    ? `${String(config.baseURL).replace(/\/+$/, '')}/${String(config.url || '').replace(/^\/+/, '')}`
+    : String(config?.url || '');
+  if (!isApiRequestUrl(requestUrl) || isAuthLifecycleUrl(requestUrl)) return false;
+
+  const lower = requestUrl.toLowerCase();
+  return (
+    !lower.includes('/chat/') &&
+    !lower.includes('/ai-chat') &&
+    !lower.includes('/qr-token') &&
+    !lower.includes('/health')
+  );
+}
+
+function buildGetCacheKey(config) {
+  const requestUrl = config?.baseURL
+    ? `${String(config.baseURL).replace(/\/+$/, '')}/${String(config.url || '').replace(/^\/+/, '')}`
+    : String(config?.url || '');
+  const paramsStr = config?.params ? JSON.stringify(config.params) : '';
+  const auth =
+    (typeof config?.headers?.get === 'function'
+      ? config.headers.get('Authorization')
+      : config?.headers?.Authorization || config?.headers?.authorization) || '';
+  return `${requestUrl}?${paramsStr}#${auth}`;
+}
 
 /**
  * Resolve active portal key from current browser pathname.
@@ -194,6 +228,47 @@ export function setupHttpAuthInterceptors() {
   interceptorsInstalled = true;
 
   axios.defaults.withCredentials = true;
+
+  const baseAdapter = axios.getAdapter(axios.defaults.adapter);
+  axios.defaults.adapter = async (config) => {
+    const method = String(config?.method || 'get').toLowerCase();
+    if (method !== 'get' && method !== 'head' && method !== 'options') {
+      shortGetCache.clear();
+      return baseAdapter(config);
+    }
+
+    if (!isCacheableGetRequest(config)) {
+      return baseAdapter(config);
+    }
+
+    const key = buildGetCacheKey(config);
+    const cached = shortGetCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { ...cached.response, config };
+    }
+
+    if (inFlightGetRequests.has(key)) {
+      const sharedResponse = await inFlightGetRequests.get(key);
+      return { ...sharedResponse, config };
+    }
+
+    const reqPromise = Promise.resolve(baseAdapter(config))
+      .then((response) => {
+        if (response?.status === 200) {
+          shortGetCache.set(key, {
+            response,
+            expiresAt: Date.now() + SHORT_GET_CACHE_TTL_MS,
+          });
+        }
+        return response;
+      })
+      .finally(() => {
+        inFlightGetRequests.delete(key);
+      });
+
+    inFlightGetRequests.set(key, reqPromise);
+    return reqPromise;
+  };
 
   axios.interceptors.request.use((config) => {
     const requestUrl = config.baseURL

@@ -27,7 +27,7 @@ const Assesment = () => {
 
       <div className="card overflow-hidden border border-gray-100 shadow-sm">
         <div className="p-4 border-b border-gray-100 bg-gray-50/50">
-          <h3 className="font-bold text-[#6B4FA0] text-xs uppercase tracking-wider">Đánh giá rèn luyện - HK2 2025-2026</h3>
+          <h3 className="font-bold text-[#1565c0] text-xs uppercase tracking-wider">Đánh giá rèn luyện - HK2 2025-2026</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -42,12 +42,12 @@ const Assesment = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              <tr className="hover:bg-[#F9F7FF] transition-all">
+              <tr className="hover:bg-[#f0f7ff] transition-all">
                 <td className="px-4 py-4 font-bold text-gray-700">Kiều Tấn Phát</td>
-                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#E0D8F0] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#6B4FA0]" defaultValue="25" /></td>
-                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#E0D8F0] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#6B4FA0]" defaultValue="30" /></td>
-                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#E0D8F0] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#6B4FA0]" defaultValue="40" /></td>
-                <td className="px-4 py-4 text-center font-black text-[#6B4FA0] text-base">95</td>
+                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#dde3ea] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#1565c0]" defaultValue="25" /></td>
+                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#dde3ea] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#1565c0]" defaultValue="30" /></td>
+                <td className="px-4 py-4 text-center"><input type="number" className="w-14 text-center border-[#dde3ea] border-[1.5px] rounded-lg p-1 text-xs outline-none focus:border-[#1565c0]" defaultValue="40" /></td>
+                <td className="px-4 py-4 text-center font-black text-[#1565c0] text-base">95</td>
                 <td className="px-4 py-4 text-center"><span className="badge-present text-[10px] px-3 py-1">Xuất sắc</span></td>
               </tr>
             </tbody>

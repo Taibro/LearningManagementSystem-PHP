@@ -174,7 +174,7 @@ const Documents = () => {
             {materials.map((mat) => (
               <div key={mat.id} className="card p-5 hover:shadow-lg transition-all border border-gray-100">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center text-purple-600 flex-shrink-0">
+                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-[#1565c0] flex-shrink-0">
                     <FileText className="w-6 h-6" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -277,13 +277,13 @@ const Documents = () => {
                 <div
                   onClick={() => fileInputRef.current?.click()}
                   className={`border-2 border-dashed ${
-                    file ? 'border-[#6B4FA0] bg-purple-50/50' : 'border-gray-200 hover:bg-purple-50'
+                    file ? 'border-[#1565c0] bg-blue-50/50' : 'border-gray-200 hover:bg-blue-50'
                   } rounded-xl p-6 flex flex-col items-center justify-center text-gray-400 cursor-pointer`}
                 >
-                  <UploadCloud className={`w-9 h-9 mb-2 ${file ? 'text-[#6B4FA0]' : 'text-gray-300'}`} />
+                  <UploadCloud className={`w-9 h-9 mb-2 ${file ? 'text-[#1565c0]' : 'text-gray-300'}`} />
                   {file ? (
                     <div className="text-center">
-                      <span className="text-sm font-bold text-[#6B4FA0] block">{file.name}</span>
+                      <span className="text-sm font-bold text-[#1565c0] block">{file.name}</span>
                       <span className="text-xs text-gray-400 mt-1 block">{formatFileSize(file.size)}</span>
                     </div>
                   ) : (

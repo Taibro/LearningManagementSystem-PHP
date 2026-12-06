@@ -100,7 +100,7 @@ const Salary = () => {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {sheets.map((s) => (
-                <tr key={s.id} className="hover:bg-purple-50/30">
+                <tr key={s.id} className="hover:bg-blue-50/30">
                   <td className="px-4 py-3 font-bold text-gray-800">
                     Tháng {s.month}/{s.year}
                   </td>
@@ -111,7 +111,7 @@ const Salary = () => {
                     {formatMoney(Number(s.researchBonus || 0) + Number(s.otherAllowance || 0))}
                   </td>
                   <td className="px-4 py-3 text-right text-red-500">{formatMoney(s.deductions)}</td>
-                  <td className="px-4 py-3 text-right font-black text-purple-700">{formatMoney(s.totalNetSalary)}</td>
+                  <td className="px-4 py-3 text-right font-black text-[#1565c0]">{formatMoney(s.totalNetSalary)}</td>
                   <td className="px-4 py-3 text-center">
                     <span
                       className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${

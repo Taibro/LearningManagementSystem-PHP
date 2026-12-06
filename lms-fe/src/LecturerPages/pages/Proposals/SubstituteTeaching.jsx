@@ -118,7 +118,7 @@ const SubstituteTeaching = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="block text-[11px] font-black text-gray-400 uppercase mb-2 ml-1 tracking-widest">Lớp học phần cần thay</label>
-                <select className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-gray-50/30 font-medium">
+                <select className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-gray-50/30 font-medium">
                   <option>010110195604 - 14DHTH04 (Giả lập)</option>
                 </select>
               </div>
@@ -128,7 +128,7 @@ const SubstituteTeaching = () => {
                   type="date" 
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-gray-50/30 text-purple-700 font-bold" 
+                  className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-gray-50/30 text-[#1565c0] font-bold" 
                 />
               </div>
             </div>
@@ -136,7 +136,7 @@ const SubstituteTeaching = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="block text-[11px] font-black text-gray-400 uppercase mb-2 ml-1 tracking-widest">Ca học</label>
-                <select className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-gray-50/30 font-medium">
+                <select className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-gray-50/30 font-medium">
                   <option>Sáng (Tiết 1-3)</option>
                 </select>
               </div>
@@ -145,7 +145,7 @@ const SubstituteTeaching = () => {
                 <select 
                   value={substituteTeacherId}
                   onChange={e => setSubstituteTeacherId(e.target.value)}
-                  className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-gray-50/30 font-bold text-purple-700"
+                  className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-gray-50/30 font-bold text-[#1565c0]"
                 >
                   {teachers.length > 0 ? (
                     teachers.map(t => (
@@ -163,7 +163,7 @@ const SubstituteTeaching = () => {
               <textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-white min-h-[100px]"
+                className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-white min-h-[100px]"
                 placeholder="Mô tả chi tiết chương, bài học hoặc nội dung cần truyền đạt..."
               ></textarea>
             </div>
@@ -173,7 +173,7 @@ const SubstituteTeaching = () => {
               <textarea
                 value={reason}
                 onChange={e => setReason(e.target.value)}
-                className="border-[1.5px] border-[#E0D8F0] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#6B4FA0] transition-all text-sm bg-white min-h-[80px]"
+                className="border-[1.5px] border-[#dde3ea] rounded-lg px-3.5 py-3 w-full outline-none focus:border-[#1565c0] transition-all text-sm bg-white min-h-[80px]"
                 placeholder="Nhập lý do cụ thể để phòng đào tạo phê duyệt..."
               ></textarea>
             </div>
@@ -182,7 +182,7 @@ const SubstituteTeaching = () => {
               <button 
                 onClick={handleSubmit}
                 disabled={submitting || teachers.length === 0}
-                className={`flex-1 text-white rounded-xl px-6 py-3.5 text-sm font-black shadow-lg transition-all uppercase tracking-widest ${submitting || teachers.length === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] shadow-purple-200 hover:translate-y-[-2px] active:scale-95'}`}
+                className={`flex-1 text-white rounded-xl px-6 py-3.5 text-sm font-black shadow-lg transition-all uppercase tracking-widest ${submitting || teachers.length === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-gradient-to-r from-[#1565c0] to-[#1a6fb5] shadow-blue-200 hover:translate-y-[-2px] active:scale-95'}`}
               >
                 {submitting ? 'Đang gửi...' : 'Gửi đề xuất ngay'}
               </button>
@@ -194,28 +194,28 @@ const SubstituteTeaching = () => {
         </div>
 
         <div className="space-y-6 flex flex-col h-full max-h-[800px]">
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-[#E8E0F5]">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-[#dde3ea]">
             <h3 className="font-bold text-gray-700 text-[11px] uppercase tracking-widest mb-4">Lưu ý quy trình</h3>
             <ul className="space-y-3">
               <li className="flex gap-3 items-start">
-                <span className="w-5 h-5 rounded-full bg-purple-100 text-[#6B4FA0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-[#1565c0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
                 <p className="text-[12px] text-gray-500 leading-relaxed">Đề xuất cần gửi trước buổi dạy ít nhất **24 giờ**.</p>
               </li>
               <li className="flex gap-3 items-start">
-                <span className="w-5 h-5 rounded-full bg-purple-100 text-[#6B4FA0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-[#1565c0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
                 <p className="text-[12px] text-gray-500 leading-relaxed">Hệ thống chỉ hiển thị Giảng viên dạy thay thuộc **cùng bộ môn**.</p>
               </li>
               <li className="flex gap-3 items-start">
-                <span className="w-5 h-5 rounded-full bg-purple-100 text-[#6B4FA0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-[#1565c0] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
                 <p className="text-[12px] text-gray-500 leading-relaxed">Yêu cầu chỉ có hiệu lực sau khi **Trưởng bộ môn** phê duyệt.</p>
               </li>
             </ul>
           </div>
 
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-[#E8E0F5] flex-1 flex flex-col">
+          <div className="bg-white rounded-xl p-6 shadow-sm border border-[#dde3ea] flex-1 flex flex-col">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-[#6B4FA0] text-[11px] uppercase tracking-widest">Lịch sử dạy thay</h3>
-              <button onClick={fetchData} className="text-[10px] text-gray-400 hover:text-purple-600 font-bold uppercase">Làm mới</button>
+              <h3 className="font-bold text-[#1565c0] text-[11px] uppercase tracking-widest">Lịch sử dạy thay</h3>
+              <button onClick={fetchData} className="text-[10px] text-gray-400 hover:text-[#1565c0] font-bold uppercase">Làm mới</button>
             </div>
             
             <div className="space-y-3 overflow-y-auto pr-2 custom-scrollbar">

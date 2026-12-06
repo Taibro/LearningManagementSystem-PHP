@@ -233,7 +233,7 @@ const QRCodeAttendance = () => {
                 <label className="block text-xs font-bold text-gray-500 mb-1.5">Thời lượng phiên (phút)</label>
                 <input
                   type="number"
-                  className="input-field text-sm font-bold text-[#6B4FA0]"
+                  className="input-field text-sm font-bold text-[#1565c0]"
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(e.target.value)}
                   min="5"
@@ -244,7 +244,7 @@ const QRCodeAttendance = () => {
                 <label className="block text-xs font-bold text-gray-500 mb-1.5">Mốc đi trễ (phút)</label>
                 <input
                   type="number"
-                  className="input-field text-sm font-bold text-[#6B4FA0]"
+                  className="input-field text-sm font-bold text-[#1565c0]"
                   value={lateAfterMinutes}
                   onChange={(e) => setLateAfterMinutes(e.target.value)}
                   min="1"
@@ -258,14 +258,14 @@ const QRCodeAttendance = () => {
                 type="checkbox"
                 checked={enforceGeofence}
                 onChange={(e) => setEnforceGeofence(e.target.checked)}
-                className="w-4 h-4 accent-[#6B4FA0]"
+                className="w-4 h-4 accent-[#1565c0]"
               />
               Bắt buộc kiểm tra tọa độ GPS (Geofence)
             </label>
 
             <div className="flex gap-3 pt-2">
               <button
-                className="btn-primary flex-1 font-bold py-3 flex items-center justify-center gap-2 shadow-lg shadow-purple-200"
+                className="btn-primary flex-1 font-bold py-3 flex items-center justify-center gap-2 shadow-lg shadow-blue-200"
                 onClick={handleOpenQrSession}
                 disabled={loading || !selectedScheduleId}
               >
@@ -289,7 +289,7 @@ const QRCodeAttendance = () => {
             className={`w-64 h-64 border-[3px] border-dashed rounded-3xl flex items-center justify-center transition-all duration-300 mb-5 ${
               isActive && sessionInfo?.qrToken
                 ? 'border-[#4CAF50] bg-green-50'
-                : 'border-[#6B4FA0] bg-[#F9F7FF]'
+                : 'border-[#1565c0] bg-[#f0f7ff]'
             }`}
           >
             {isActive && sessionInfo?.qrToken ? (
@@ -310,14 +310,14 @@ const QRCodeAttendance = () => {
           {sessionInfo && (
             <div className="text-center w-full px-4 space-y-3">
               <div className="flex items-center justify-center gap-3">
-                <span className="text-2xl font-black text-[#6B4FA0]">
+                <span className="text-2xl font-black text-[#1565c0]">
                   Làm mới sau: {secondsToRotate}s
                 </span>
                 {isActive && (
                   <button
                     type="button"
                     onClick={() => refreshTokenOnce(selectedScheduleId, sessionInfo.attendanceDate)}
-                    className="p-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100"
+                    className="p-1.5 rounded-lg bg-blue-50 text-[#1565c0] hover:bg-blue-100"
                     title="Đổi mã ngay"
                   >
                     <RefreshCw size={15} />

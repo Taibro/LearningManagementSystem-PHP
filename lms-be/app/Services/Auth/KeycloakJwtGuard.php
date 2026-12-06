@@ -61,7 +61,9 @@ class KeycloakJwtGuard implements Guard
             $roles = $this->authService->extractRolesFromPayload($payload);
             $primaryRole = $this->authService->resolvePrimaryRole($roles);
 
-            $user = $this->authService->syncUserWithDatabase($payload, $primaryRole);
+            $user = $this->authService instanceof KeycloakAuthService
+                ? $this->authService->resolveAuthenticatedUser($payload, $primaryRole)
+                : $this->authService->syncUserWithDatabase($payload, $primaryRole);
             if (! $user->is_active) {
                 return null;
             }

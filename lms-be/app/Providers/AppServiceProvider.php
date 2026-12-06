@@ -10,6 +10,8 @@ use App\Services\Academic\AcademicClassService;
 use App\Services\Academic\AttendanceQrService;
 use App\Services\Academic\Cache\ArrayAttendanceQrStore;
 use App\Services\Academic\Cache\ArrayClassSlotStore;
+use App\Services\Academic\Cache\CacheAttendanceQrStore;
+use App\Services\Academic\Cache\CacheClassSlotStore;
 use App\Services\Academic\Cache\RedisAttendanceQrStore;
 use App\Services\Academic\Cache\RedisClassSlotStore;
 use App\Services\Academic\CourseRegistrationService;
@@ -54,15 +56,19 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AttendanceQrServiceInterface::class, AttendanceQrService::class);
 
         $this->app->singleton(ClassSlotStoreInterface::class, static function (): ClassSlotStoreInterface {
-            return config('academic.slot_store_driver', 'redis') === 'array'
-                ? new ArrayClassSlotStore
-                : new RedisClassSlotStore;
+            return match (config('academic.slot_store_driver', 'redis')) {
+                'array' => new ArrayClassSlotStore,
+                'cache' => new CacheClassSlotStore,
+                default => new RedisClassSlotStore,
+            };
         });
 
         $this->app->singleton(AttendanceQrStoreInterface::class, static function (): AttendanceQrStoreInterface {
-            return config('academic.slot_store_driver', 'redis') === 'array'
-                ? new ArrayAttendanceQrStore
-                : new RedisAttendanceQrStore;
+            return match (config('academic.slot_store_driver', 'redis')) {
+                'array' => new ArrayAttendanceQrStore,
+                'cache' => new CacheAttendanceQrStore,
+                default => new RedisAttendanceQrStore,
+            };
         });
     }
 

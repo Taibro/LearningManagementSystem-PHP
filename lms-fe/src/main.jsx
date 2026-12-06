@@ -41,9 +41,5 @@ if (role === 'saas') {
 }
 
 if (AppToRender) {
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-      {AppToRender}
-    </React.StrictMode>,
-  )
+  ReactDOM.createRoot(document.getElementById('root')).render(AppToRender)
 }

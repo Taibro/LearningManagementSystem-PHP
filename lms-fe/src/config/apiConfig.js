@@ -301,38 +301,90 @@ async function requestAuthJson(
   return data;
 }
 
+let inFlightSchoolsPromise = null;
+let cachedActiveSchools = null;
+let cachedActiveSchoolsExpiresAt = 0;
+
 /**
  * Fetch active schools from `GET /api/{version}/schools/active`.
  *
  * @returns {Promise<Array<{id: number, value: string, code: string, label: string, name: string}>>}
  */
 export async function fetchActiveSchools() {
-  try {
-    const res = await fetch(`${API_BASE_URL}/schools/active`, {
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) {
-      console.error('Failed to fetch active schools:', res.status);
-      return [];
-    }
-    const data = await res.json().catch(() => []);
-    const list = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.data)
-        ? data.data
-        : [];
-    return list.map((school) => ({
-      id: school.id,
-      value: school.value || school.code || '',
-      code: school.code || school.value || '',
-      label: school.label || school.name || school.code || '',
-      name: school.name || school.label || '',
-    }));
-  } catch (err) {
-    console.error('Failed to fetch active schools:', err);
-    return [];
+  const now = Date.now();
+  if (Array.isArray(cachedActiveSchools) && cachedActiveSchools.length > 0 && cachedActiveSchoolsExpiresAt > now) {
+    return cachedActiveSchools;
   }
+
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem('lms_active_schools_cache_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0 && parsed.expiresAt > now) {
+          cachedActiveSchools = parsed.items;
+          cachedActiveSchoolsExpiresAt = parsed.expiresAt;
+          return cachedActiveSchools;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (inFlightSchoolsPromise) {
+    return inFlightSchoolsPromise;
+  }
+
+  inFlightSchoolsPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/schools/active`, {
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        console.error('Failed to fetch active schools:', res.status);
+        return [];
+      }
+      const data = await res.json().catch(() => []);
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.data)
+          ? data.data
+          : [];
+      const mapped = list.map((school) => ({
+        id: school.id,
+        value: school.value || school.code || '',
+        code: school.code || school.value || '',
+        label: school.label || school.name || school.code || '',
+        name: school.name || school.label || '',
+      }));
+
+      if (mapped.length > 0) {
+        cachedActiveSchools = mapped;
+        cachedActiveSchoolsExpiresAt = Date.now() + 120_000;
+        if (typeof sessionStorage !== 'undefined') {
+          try {
+            sessionStorage.setItem(
+              'lms_active_schools_cache_v1',
+              JSON.stringify({ items: mapped, expiresAt: cachedActiveSchoolsExpiresAt })
+            );
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+
+      return mapped;
+    } catch (err) {
+      console.error('Failed to fetch active schools:', err);
+      return [];
+    } finally {
+      inFlightSchoolsPromise = null;
+    }
+  })();
+
+  return inFlightSchoolsPromise;
 }
 
 /**

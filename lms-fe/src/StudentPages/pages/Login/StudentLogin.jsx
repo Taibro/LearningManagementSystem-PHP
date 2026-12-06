@@ -212,10 +212,18 @@ export default function StudentLogin({ initialSchool }) {
         {/* ══════════ RIGHT ══════════ */}
         <div className="sl-right">
           <div className={`success-wrap ${showSuccess ? 'show' : ''}`} id="success">
-            <div className="success-icon-wrap">📚</div>
+            <div className="sl-loader-crest" aria-hidden="true">
+              <div className="sl-loader-ring" />
+              <div className="sl-loader-core">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12.5l4.2 4.2L19 7" />
+                </svg>
+              </div>
+            </div>
+            <div className="sl-loader-pill">Xác thực SSO thành công</div>
             <div className="success-title">Chào mừng trở lại!</div>
-            <div className="success-sub">Đang chuyển đến trang Sinh viên...</div>
-            <div className="progress-bar"><div className="progress-fill" style={{ width: progressWidth, transition: 'width 1.5s ease' }}></div></div>
+            <div className="success-sub">Đang chuẩn bị không gian học tập của bạn...</div>
+            <div className="progress-bar"><div className="progress-fill" style={{ width: progressWidth, transition: 'width 1.1s ease' }}></div></div>
           </div>
 
           <div className="form-section" style={{ margin: 'auto 0' }}>
@@ -301,11 +309,14 @@ export default function StudentLogin({ initialSchool }) {
                 </div>
 
                 <button className={`btn-login sl-fu d4 ${loading ? 'loading' : ''} ${shake ? 'shake' : ''}`} onClick={handleLogin} disabled={loading}>
-                  <span className="btn-txt">Đăng nhập ngay</span>
-                  <div className="sl-spinner-container">
-                    <Loader2 className="lucide-spin" size={18} />
-                    <span style={{ fontSize: '13px' }}>Đang đăng nhập...</span>
-                  </div>
+                  {loading ? (
+                    <div className="sl-spinner-container">
+                      <Loader2 className="sl-spin-icon" size={18} />
+                      <span style={{ fontSize: '13px' }}>Đang đăng nhập...</span>
+                    </div>
+                  ) : (
+                    <span className="btn-txt">Đăng nhập ngay</span>
+                  )}
                 </button>
 
                 <p className="form-footer sl-fu d6" style={{ marginTop: '16px' }}>
@@ -395,11 +406,14 @@ export default function StudentLogin({ initialSchool }) {
                   onClick={handleRegister}
                   disabled={loading}
                 >
-                  <span className="btn-txt">Đăng ký tài khoản</span>
-                  <div className="sl-spinner-container">
-                    <Loader2 className="lucide-spin" size={18} />
-                    <span style={{ fontSize: '13px' }}>Đang tạo tài khoản Keycloak...</span>
-                  </div>
+                  {loading ? (
+                    <div className="sl-spinner-container">
+                      <Loader2 className="sl-spin-icon" size={18} />
+                      <span style={{ fontSize: '13px' }}>Đang tạo tài khoản Keycloak...</span>
+                    </div>
+                  ) : (
+                    <span className="btn-txt">Đăng ký tài khoản</span>
+                  )}
                 </button>
 
                 <p className="form-footer sl-fu d6" style={{ marginTop: '16px' }}>

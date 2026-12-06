@@ -36,11 +36,31 @@ export default function Curriculum() {
     return <span style={{ color: '#94a3b8' }}>— Chưa học</span>;
   };
 
+  const totalCreditsAll = useMemo(
+    () => items.reduce((sum, item) => sum + Number(item.course?.credits || 0), 0),
+    [items]
+  );
+  const passedCreditsAll = useMemo(
+    () =>
+      items
+        .filter((item) => item.completionStatus === 'PASSED')
+        .reduce((sum, item) => sum + Number(item.course?.credits || 0), 0),
+    [items]
+  );
+
   let rowCounter = 0;
 
   return (
     <div className="page active">
-      <div className="page-title">Chương trình khung</div>
+      <div className="page-title-bar">
+        <div className="page-title" style={{ margin: 0 }}>Chương trình khung</div>
+        {items.length > 0 && (
+          <div style={{ fontSize: '13px', color: 'var(--text-light)' }}>
+            Đã tích lũy: <strong style={{ color: 'var(--blue)' }}>{passedCreditsAll}</strong> /{' '}
+            <strong>{totalCreditsAll} TC</strong>
+          </div>
+        )}
+      </div>
       <div className="card" style={{ overflowX: 'auto' }}>
         <table className="tbl" style={{ minWidth: '800px' }}>
           <tbody>

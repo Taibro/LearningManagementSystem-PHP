@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getProgressSchedule, getWeeklySchedule } from '../../studentApi';
+import { getProgressSchedule, getSemesters, getWeeklySchedule } from '../../studentApi';
 
 const DAY_NAMES = ['', 'Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 const DAYS = [2, 3, 4, 5, 6, 7, 1]; // Thứ 2 → Chủ nhật
@@ -17,10 +17,9 @@ function parseLocalDate(dateInput) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-// Tính ngày đầu tuần (Thứ 2) từ một ngày bất kỳ theo giờ địa phương
 function getMondayOf(date) {
   const d = parseLocalDate(date);
-  const day = d.getDay(); // 0=CN
+  const day = d.getDay();
   const diff = day === 0 ? -6 : 1 - day;
   d.setDate(d.getDate() + diff);
   return d;
@@ -36,17 +35,45 @@ function toLocalIso(d) {
 
 export default function WeeklySchedule() {
   const [rows, setRows] = useState([]);
+  const [semesters, setSemesters] = useState([]);
+  const [selectedSemId, setSelectedSemId] = useState('');
   const [progressRanges, setProgressRanges] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(() => toLocalIso(new Date()));
 
+  const todayIso = toLocalIso(new Date());
   const monday = getMondayOf(selectedDate);
   const weekDates = DAYS.map((_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     return d;
   });
+  const mondayDisplay = monday.toLocaleDateString('vi-VN');
+  const sundayDisplay = weekDates[6].toLocaleDateString('vi-VN');
+
+  useEffect(() => {
+    getSemesters()
+      .then((list) => {
+        if (Array.isArray(list)) setSemesters(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleJumpSemester = (semId, mode = 'study') => {
+    setSelectedSemId(semId);
+    const sem = semesters.find((s) => String(s.id) === String(semId));
+    if (!sem) return;
+    if (mode === 'exam' && sem.endDate) {
+      const d = parseLocalDate(sem.endDate);
+      d.setDate(d.getDate() - 13);
+      setSelectedDate(toLocalIso(d));
+    } else if (sem.startDate) {
+      const d = parseLocalDate(sem.startDate);
+      d.setDate(d.getDate() + 7);
+      setSelectedDate(toLocalIso(d));
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -98,17 +125,18 @@ export default function WeeklySchedule() {
     };
   }, [selectedDate]);
 
-  // Map dayOfWeek → danh sách lịch
   const byDay = {};
-  rows.forEach(r => {
+  rows.forEach((r) => {
     const d = r.dayOfWeek;
     if (!byDay[d]) byDay[d] = [];
     byDay[d].push(r);
   });
 
   const sessionClass = (type) => {
-    if (type === 'REGULAR') return 'sched-green';
-    if (type === 'LAB') return 'sched-blue';
+    const normalized = String(type || '').toUpperCase();
+    if (normalized === 'EXAM') return 'sched-yellow';
+    if (normalized === 'LAB' || normalized === 'PRACTICE') return 'sched-blue';
+    if (normalized === 'REGULAR' || normalized === 'THEORY') return 'sched-green';
     return 'sched-gray';
   };
 
@@ -119,18 +147,76 @@ export default function WeeklySchedule() {
   };
 
   const suggestedDate = progressRanges[0]?.startDate ? toLocalIso(progressRanges[0].startDate) : '';
+  const sessionWindows = [
+    { label: 'Sáng', sub: 'Tiết 1 - 6', check: (p) => p >= 1 && p <= 5 },
+    { label: 'Chiều', sub: 'Tiết 7 - 12', check: (p) => p >= 6 && p <= 9 },
+    { label: 'Tối', sub: 'Tiết 13 - 15', check: (p) => p >= 10 || p === 0 },
+  ];
 
   return (
     <div className="page active">
-      <div className="page-title-bar">
-        <div className="page-title" style={{margin:0}}>Lịch học, lịch thi theo tuần</div>
-        <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
-          <input type="date" className="form-ctrl" style={{width:'150px'}}
+      <div className="page-title-bar" style={{ gap: '12px' }}>
+        <div>
+          <div className="page-title" style={{ margin: 0 }}>Lịch học, lịch thi theo tuần</div>
+          <div style={{ fontSize: '12.5px', color: 'var(--text-light)', marginTop: '3px' }}>
+            Tuần từ <strong>{mondayDisplay}</strong> đến <strong>{sundayDisplay}</strong>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {semesters.length > 0 && (
+            <select
+              className="form-ctrl"
+              style={{ width: '195px' }}
+              value={selectedSemId}
+              onChange={(e) => handleJumpSemester(e.target.value, 'study')}
+              aria-label="Chọn nhanh học kỳ"
+            >
+              <option value="">-- Xem nhanh theo học kỳ --</option>
+              {semesters.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {selectedSemId && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ borderColor: '#eab308', color: '#854d0e', background: '#fef9c3' }}
+              onClick={() => handleJumpSemester(selectedSemId, 'exam')}
+            >
+              Tuần thi HK
+            </button>
+          )}
+          <input
+            type="date"
+            className="form-ctrl"
+            style={{ width: '150px' }}
             value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)} />
-          <button className="btn btn-blue btn-sm" onClick={() => setSelectedDate(toLocalIso(new Date()))}>Hiện tại</button>
-          <button className="btn btn-outline btn-sm" onClick={() => goWeek(-1)}>‹ Trở về</button>
-          <button className="btn btn-blue btn-sm" onClick={() => goWeek(1)}>Tiếp ›</button>
+            onChange={(e) => {
+              if (e.target.value) {
+                setSelectedSemId('');
+                setSelectedDate(e.target.value);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-blue btn-sm"
+            onClick={() => {
+              setSelectedSemId('');
+              setSelectedDate(toLocalIso(new Date()));
+            }}
+          >
+            Hiện tại
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => goWeek(-1)}>
+            ‹ Trở về
+          </button>
+          <button type="button" className="btn btn-blue btn-sm" onClick={() => goWeek(1)}>
+            Tiếp ›
+          </button>
         </div>
       </div>
 
@@ -144,81 +230,118 @@ export default function WeeklySchedule() {
         <div className="card" style={{ marginBottom: '12px', padding: '12px 16px', background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <span>
             {progressRanges.length > 0
-              ? `Tuần này (${weekDates[0].toLocaleDateString('vi-VN')} – ${weekDates[6].toLocaleDateString('vi-VN')}) không có buổi học nào. Lịch học các lớp đã đăng ký bắt đầu từ ${new Date(progressRanges[0].startDate).toLocaleDateString('vi-VN')}.`
-              : `Tuần này (${weekDates[0].toLocaleDateString('vi-VN')} – ${weekDates[6].toLocaleDateString('vi-VN')}) chưa có lịch học nào được xếp hoặc bạn chưa đăng ký học phần.`}
+              ? `Tuần này (${mondayDisplay} – ${sundayDisplay}) không có buổi học nào. Lịch học các lớp đã đăng ký bắt đầu từ ${new Date(progressRanges[0].startDate).toLocaleDateString('vi-VN')}.`
+              : `Tuần này (${mondayDisplay} – ${sundayDisplay}) chưa có lịch học nào được xếp hoặc bạn chưa đăng ký học phần.`}
           </span>
           {suggestedDate && suggestedDate !== selectedDate && (
-            <button className="btn btn-blue btn-sm" onClick={() => setSelectedDate(suggestedDate)}>
+            <button type="button" className="btn btn-blue btn-sm" onClick={() => setSelectedDate(suggestedDate)}>
               Chuyển tới tuần bắt đầu học ({new Date(progressRanges[0].startDate).toLocaleDateString('vi-VN')})
             </button>
           )}
         </div>
       )}
 
-      <div className="card" style={{overflowX:'auto'}}>
-        {loading && <div style={{padding:'20px',textAlign:'center',color:'var(--text-light)'}}>Đang tải...</div>}
-        {!loading && (
+      <div className="card" style={{ overflowX: 'auto', display: 'flex', flexDirection: 'column', minHeight: '580px' }}>
+        {loading ? (
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-light)', minHeight: '520px' }}>
+            Đang tải dữ liệu lịch...
+          </div>
+        ) : (
           <table className="week-tbl">
+            <colgroup>
+              <col style={{ width: '82px' }} />
+              {DAYS.map((dow) => (
+                <col key={dow} />
+              ))}
+            </colgroup>
             <tbody>
               <tr>
-                <th style={{width:'70px'}}>Ca học</th>
-                {DAYS.map((dow, i) => (
-                  <th key={dow}>
-                    <div style={{fontWeight:700}}>{DAY_NAMES[dow]}</div>
-                    <div style={{fontSize:'11px',fontWeight:400,color:'#bfdbfe'}}>
-                      {weekDates[i].toLocaleDateString('vi-VN')}
-                    </div>
-                  </th>
-                ))}
+                <th>Ca học</th>
+                {DAYS.map((dow, i) => {
+                  const colIso = toLocalIso(weekDates[i]);
+                  const isToday = colIso === todayIso;
+                  return (
+                    <th key={dow} className={isToday ? 'week-th-today' : ''}>
+                      <div style={{ fontWeight: 700, fontSize: '13px' }}>{DAY_NAMES[dow]}</div>
+                      <div style={{ fontSize: '11px', fontWeight: 400, color: '#dbeafe', marginTop: '2px' }}>
+                        {weekDates[i].toLocaleDateString('vi-VN')}
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
-              {['Sáng', 'Chiều', 'Tối'].map((session, si) => (
-                <tr key={session}>
-                  <td className="ca">{session}</td>
+              {sessionWindows.map((session) => (
+                <tr key={session.label}>
+                  <td className="ca">
+                    <div>{session.label}</div>
+                    <div style={{ fontSize: '10px', fontWeight: 500, color: 'var(--text-light)', marginTop: '4px' }}>
+                      {session.sub}
+                    </div>
+                  </td>
                   {DAYS.map((dow, i) => {
                     const cellDate = toLocalIso(weekDates[i]);
-                    const items = (byDay[dow] || []).filter(r => {
+                    const isToday = cellDate === todayIso;
+                    const items = (byDay[dow] || []).filter((r) => {
                       const p = r.startPeriod || 0;
-                      if (si === 0) return p >= 1 && p <= 5;
-                      if (si === 1) return p >= 6 && p <= 9;
-                      return p >= 10;
+                      return session.check(p);
                     });
                     return (
-                      <td key={dow}>
-                        {items.map((r, i) => {
+                      <td key={dow} className={isToday ? 'week-td-today' : ''}>
+                        {items.map((r, idx) => {
                           const isExceptionDay = r.exceptionDate === cellDate && r.isOriginal;
-                          const isCancelled = isExceptionDay && r.exceptionType === 'CANCELLED';
-                          const isSubstituted = isExceptionDay && r.exceptionType === 'SUBSTITUTED';
-                          
+                          const isCancelled = (isExceptionDay && r.exceptionType === 'CANCELLED') || r.status === 'CANCELLED';
+                          const isSubstituted = (isExceptionDay && r.exceptionType === 'SUBSTITUTED') || Boolean(r.isSubstitute);
                           const isMakeupHere = r.isMakeup && r.makeupDateStr === cellDate;
-                          
-                          // If it's a makeup object but not for this cell's date (it could be in a different week), skip it
+                          const isExam = String(r.sessionType || '').toUpperCase() === 'EXAM';
+
                           if (r.isMakeup && !isMakeupHere) return null;
-                          
+
                           let bgClass = sessionClass(r.sessionType);
                           if (isCancelled) bgClass = 'sched-gray opacity-70';
                           if (isMakeupHere) bgClass = 'sched-blue ring-2 ring-[#3b82f6] shadow-md';
-                          
+
                           return (
-                            <div key={i} className={`relative ${bgClass}`} style={{marginBottom: i < items.length - 1 ? '4px' : 0}}>
+                            <div key={r.scheduleId || idx} className={`relative ${bgClass}`} style={{ marginBottom: idx < items.length - 1 ? '6px' : 0 }}>
                               {isCancelled && (
                                 <div className="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl-lg rounded-tr-sm z-10">
                                   Nghỉ
                                 </div>
                               )}
-                              {isMakeupHere && (
+                              {!isCancelled && isMakeupHere && (
                                 <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-bl-lg rounded-tr-sm z-10">
                                   Học bù
                                 </div>
                               )}
-                              <strong>{r.courseName}</strong><br/>
-                              {r.classCode} – {r.courseCode}<br/>
-                              Tiết: {r.startPeriod} – {r.endPeriod}<br/>
-                              Phòng: {r.roomName || '—'}<br/>
-                              GV: {isSubstituted && r.substituteTeacherName ? (
-                                <span className="text-purple-600 font-bold">{r.substituteTeacherName} (Dạy thay)</span>
-                              ) : (
-                                <span className={isCancelled ? 'line-through text-gray-400' : ''}>{r.teacherName || '—'}</span>
+                              {!isCancelled && !isMakeupHere && isExam && (
+                                <div
+                                  style={{
+                                    display: 'inline-block',
+                                    background: '#facc15',
+                                    color: '#713f12',
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    padding: '1px 6px',
+                                    borderRadius: '4px',
+                                    marginBottom: '4px',
+                                  }}
+                                >
+                                  Lịch thi
+                                </div>
                               )}
+                              <div style={{ fontWeight: 700 }}>{r.courseName}</div>
+                              <div style={{ fontSize: '11px', opacity: 0.9 }}>
+                                {r.classCode}{r.courseCode ? ` – ${r.courseCode}` : ''}
+                              </div>
+                              <div>Tiết: {r.startPeriod} – {r.endPeriod}</div>
+                              <div>Phòng: <strong>{r.roomName || '—'}</strong></div>
+                              <div>
+                                {isExam ? 'CBCT: ' : 'GV: '}
+                                {isSubstituted && r.substituteTeacherName ? (
+                                  <span className="text-blue-700 font-bold">{r.substituteTeacherName} (Dạy thay)</span>
+                                ) : (
+                                  <span className={isCancelled ? 'line-through text-gray-400' : ''}>{r.teacherName || '—'}</span>
+                                )}
+                              </div>
                             </div>
                           );
                         })}
@@ -230,10 +353,23 @@ export default function WeeklySchedule() {
             </tbody>
           </table>
         )}
-        <div style={{padding:'10px 12px',display:'flex',gap:'16px',fontSize:'11px',borderTop:'1px solid var(--border)'}}>
-          <span style={{display:'flex',alignItems:'center',gap:'4px'}}><span style={{width:'12px',height:'12px',background:'#d1fae5',borderLeft:'3px solid #22c55e',display:'inline-block'}}></span>Lý thuyết</span>
-          <span style={{display:'flex',alignItems:'center',gap:'4px'}}><span style={{width:'12px',height:'12px',background:'#dbeafe',borderLeft:'3px solid #3b82f6',display:'inline-block'}}></span>Thực hành</span>
-          <span style={{display:'flex',alignItems:'center',gap:'4px'}}><span style={{width:'12px',height:'12px',background:'#f1f5f9',borderLeft:'3px solid #94a3b8',display:'inline-block'}}></span>Khác</span>
+        <div style={{ padding: '12px 16px', display: 'flex', gap: '18px', fontSize: '11.5px', borderTop: '1px solid var(--border)', flexWrap: 'wrap', background: '#f8fafc', marginTop: 'auto' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '12px', height: '12px', background: '#d1fae5', borderLeft: '3px solid #22c55e', borderRadius: '2px', display: 'inline-block' }} />
+            Lý thuyết
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '12px', height: '12px', background: '#dbeafe', borderLeft: '3px solid #3b82f6', borderRadius: '2px', display: 'inline-block' }} />
+            Thực hành
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '12px', height: '12px', background: '#fef9c3', borderLeft: '3px solid #eab308', borderRadius: '2px', display: 'inline-block' }} />
+            Lịch thi
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ width: '12px', height: '12px', background: '#f1f5f9', borderLeft: '3px solid #94a3b8', borderRadius: '2px', display: 'inline-block' }} />
+            Tạm ngưng / Khác
+          </span>
         </div>
       </div>
     </div>

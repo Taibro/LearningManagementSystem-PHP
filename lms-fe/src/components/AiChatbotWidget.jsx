@@ -154,21 +154,21 @@ export default function AiChatbotWidget({ portal = 'student' }) {
         aria-label={cfg.title}
         style={{
           position: 'fixed',
-          bottom: 24,
-          right: 24,
+          bottom: 18,
+          right: 20,
           zIndex: 1100,
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
+          gap: 7,
           background: `linear-gradient(135deg, ${cfg.accent}, ${cfg.accentDark})`,
           color: '#ffffff',
           border: 'none',
           borderRadius: 9999,
-          padding: '12px 18px',
-          fontSize: 14,
+          padding: '10px 16px',
+          fontSize: 13,
           fontWeight: 700,
           cursor: 'pointer',
-          boxShadow: '0 10px 25px rgba(15, 23, 42, 0.25)',
+          boxShadow: '0 8px 20px rgba(15, 23, 42, 0.22)',
         }}
       >
         <Bot size={18} />

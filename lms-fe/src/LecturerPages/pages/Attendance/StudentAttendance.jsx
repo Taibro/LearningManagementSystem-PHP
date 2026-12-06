@@ -176,20 +176,20 @@ const StudentAttendance = () => {
             )}
           </select>
 
-          <div className="bg-white border-[1.5px] border-[#6B4FA0] px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#6B4FA0]" />
+          <div className="bg-white border-[1.5px] border-[#1565c0] px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#1565c0]" />
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="text-[#6B4FA0] font-bold text-xs outline-none bg-transparent"
+              className="text-[#1565c0] font-bold text-xs outline-none bg-transparent"
             />
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div className="card p-5 border-l-4 border-[#6B4FA0] flex flex-col items-center shadow-sm">
+        <div className="card p-5 border-l-4 border-[#1565c0] flex flex-col items-center shadow-sm">
           <div className="text-gray-400 text-[10px] font-black uppercase">Sĩ số</div>
           <div className="text-3xl font-black text-gray-800 mt-1">{students.length}</div>
         </div>
@@ -215,7 +215,7 @@ const StudentAttendance = () => {
           <button
             onClick={fetchAttendance}
             disabled={!selectedScheduleId}
-            className="bg-[#6B4FA0] text-white rounded-lg text-[11px] py-1.5 px-4 font-bold hover:opacity-90 flex items-center gap-1.5"
+            className="bg-[#1565c0] text-white rounded-lg text-[11px] py-1.5 px-4 font-bold hover:opacity-90 flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Tải lại
           </button>
@@ -312,7 +312,7 @@ const StudentAttendance = () => {
             className={`px-8 py-3 font-bold uppercase text-xs tracking-widest shadow-xl rounded-lg text-white flex items-center gap-2 ${
               saving || students.length === 0
                 ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-gradient-to-r from-[#6B4FA0] to-[#8B6BBF] hover:opacity-90'
+                : 'bg-gradient-to-r from-[#1565c0] to-[#1a6fb5] hover:opacity-90'
             }`}
           >
             <Save className="w-4 h-4" />

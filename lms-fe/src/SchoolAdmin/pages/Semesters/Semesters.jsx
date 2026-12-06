@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Save } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Edit, Plus, Save, Search, Trash2 } from 'lucide-react';
+import PaginationBar from '../../components/PaginationBar';
+import { paginateStudentGroups } from '../../utils/studentGrouping';
 import {
   getAcademicYears,
   getSemesters,
@@ -11,9 +13,27 @@ import {
   deleteSemester,
 } from '../../schoolAdminApi';
 
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).slice(0, 10).split('-');
+  return y && m && d ? `${d}/${m}/${y}` : iso;
+};
+
+const getTodayIso = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 export default function Semesters() {
   const [academicYears, setAcademicYears] = useState([]);
   const [semesters, setSemesters] = useState([]);
+  const [search, setSearch] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState(null);
 
   const [ayModalOpen, setAyModalOpen] = useState(false);
@@ -32,16 +52,19 @@ export default function Semesters() {
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3200);
   };
 
   const loadData = useCallback(async () => {
+    setLoading(true);
     try {
       const [ayList, semList] = await Promise.all([getAcademicYears(), getSemesters()]);
-      setAcademicYears(ayList);
-      setSemesters(semList);
+      setAcademicYears(Array.isArray(ayList) ? ayList : []);
+      setSemesters(Array.isArray(semList) ? semList : []);
     } catch {
       showToast('Lỗi khi tải năm học & học kỳ!', 'error');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -54,6 +77,32 @@ export default function Semesters() {
     academicYears.forEach((ay) => map.set(Number(ay.numericId), ay.name));
     return map;
   }, [academicYears]);
+
+  const semCountByYear = useMemo(() => {
+    const map = new Map();
+    semesters.forEach((s) => {
+      const key = Number(s.academicYearId);
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return map;
+  }, [semesters]);
+
+  const filteredSemesters = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return semesters.filter((sem) => {
+      if (yearFilter && Number(sem.academicYearId) !== Number(yearFilter)) return false;
+      if (!q) return true;
+      return (
+        String(sem.code || '').toLowerCase().includes(q) ||
+        String(sem.name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [semesters, yearFilter, search]);
+
+  const { pagedGroups: pagedSemesters, meta: semMeta } = useMemo(
+    () => paginateStudentGroups(filteredSemesters, page, 10),
+    [filteredSemesters, page]
+  );
 
   const handleSaveAy = async () => {
     try {
@@ -73,6 +122,7 @@ export default function Semesters() {
         showToast('Thêm năm học thành công!');
       }
       setAyModalOpen(false);
+      window.dispatchEvent(new Event('lms-semester-updated'));
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Lỗi khi lưu năm học!', 'error');
@@ -119,6 +169,7 @@ export default function Semesters() {
         showToast('Thêm học kỳ thành công!');
       }
       setSemModalOpen(false);
+      window.dispatchEvent(new Event('lms-semester-updated'));
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Lỗi khi lưu học kỳ!', 'error');
@@ -130,9 +181,21 @@ export default function Semesters() {
     try {
       await deleteSemester(id);
       showToast('Đã xóa học kỳ!');
+      window.dispatchEvent(new Event('lms-semester-updated'));
       loadData();
     } catch (err) {
       showToast(err?.response?.data?.message || 'Lỗi khi xóa học kỳ!', 'error');
+    }
+  };
+
+  const handleSetCurrentSem = async (sem) => {
+    try {
+      await updateSemester(sem.id, { name: sem.name, isCurrent: true });
+      showToast(`Đã đặt ${sem.name} làm học kỳ hiện hành.`);
+      window.dispatchEvent(new Event('lms-semester-updated'));
+      loadData();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Không thể đặt học kỳ hiện hành!', 'error');
     }
   };
 
@@ -153,121 +216,222 @@ export default function Semesters() {
     setSemModalOpen(true);
   };
 
-  return (
-    <div className="page" style={{ position: 'relative' }}>
-      {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            zIndex: 9999,
-            padding: '12px 20px',
-            borderRadius: '4px',
-            color: '#fff',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            background: toast.type === 'success' ? '#4caf50' : '#f44336',
-          }}
-        >
-          {toast.msg}
-        </div>
-      )}
+  const todayIso = getTodayIso();
 
-      <div className="ph" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+  return (
+    <div className="page" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      {toast && <div className={`toast ${toast.type === 'error' ? 'toast-err' : 'toast-ok'}`}>{toast.msg}</div>}
+
+      <div className="ph" style={{ marginBottom: 0 }}>
         <div>
           <div className="ph-title">Năm học &amp; Học kỳ</div>
-          <div className="ph-sub">Quản lý cấu trúc thời gian đào tạo</div>
+          <div className="ph-sub">Quản lý cấu trúc thời gian đào tạo toàn trường</div>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button className="btn btn-ghost" style={{ border: '1px solid #ccc' }} onClick={() => openAyModal()}>
-            + Thêm Năm học
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-ghost" onClick={() => openAyModal()}>
+            <Plus className="w-4 h-4 inline-block mr-1" /> Thêm Năm học
           </button>
-          <button className="btn btn-blue" onClick={() => openSemModal()}>
-            + Thêm Học kỳ
+          <button type="button" className="btn btn-blue" onClick={() => openSemModal()} disabled={academicYears.length === 0}>
+            <Plus className="w-4 h-4 inline-block mr-1" /> Thêm Học kỳ
           </button>
         </div>
       </div>
 
-      <div className="grid2">
-        <div className="card">
-          <div className="card-hd"><div className="card-title">Danh sách Năm học</div></div>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Tên năm học</th>
-                <th>Thời gian</th>
-                <th>Hiện tại</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
+      {/* PHẦN 1: DANH SÁCH NĂM HỌC */}
+      <div className="card">
+        <div className="card-hd" style={{ flexWrap: 'wrap', gap: '8px' }}>
+          <div className="card-title">
+            <CalendarDays className="w-4 h-4 inline-block mr-2" /> Năm học ({academicYears.length})
+          </div>
+          {yearFilter && (
+            <button type="button" className="btn btn-ghost btn-xs" onClick={() => { setYearFilter(''); setPage(1); }}>
+              Xem tất cả năm học
+            </button>
+          )}
+        </div>
+        <div style={{ padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: '12px' }}>
+          {academicYears.map((ay) => {
+            const isSelected = String(yearFilter) === String(ay.numericId);
+            const ayEndPast = Boolean(ay.endDate && String(ay.endDate).slice(0, 10) < todayIso);
+            const ayCount = semCountByYear.get(Number(ay.numericId)) || 0;
+            return (
+              <div
+                key={ay.id}
+                onClick={() => { setYearFilter(isSelected ? '' : String(ay.numericId)); setPage(1); }}
+                style={{
+                  cursor: 'pointer',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  border: isSelected
+                    ? '1.5px solid #2563eb'
+                    : ay.isCurrent && !ayEndPast
+                      ? '1.5px solid #86efac'
+                      : '1px solid #e2e8f0',
+                  background: ay.isCurrent && !ayEndPast
+                    ? 'linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)'
+                    : isSelected
+                      ? '#eff6ff'
+                      : '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                  transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <div style={{ fontWeight: 700, fontSize: '15px', color: '#0f172a', whiteSpace: 'nowrap' }}>
+                    {ay.name}
+                  </div>
+                  {ay.isCurrent && !ayEndPast ? (
+                    <span className="badge b-green" style={{ whiteSpace: 'nowrap' }}>
+                      <span className="dot-on" /> Hiện hành
+                    </span>
+                  ) : ayEndPast ? (
+                    <span className="badge b-gray" style={{ whiteSpace: 'nowrap' }}>
+                      Đã kết thúc
+                    </span>
+                  ) : (
+                    <span className="badge b-gray" style={{ whiteSpace: 'nowrap' }}>
+                      Lưu trữ
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                  {fmtDate(ay.startDate)} → {fmtDate(ay.endDate)} · {ayCount} học kỳ
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', paddingTop: '6px', borderTop: '1px solid rgba(148, 163, 184, 0.18)' }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    onClick={(e) => { e.stopPropagation(); openAyModal(ay); }}
+                  >
+                    <Edit className="w-3.5 h-3.5 inline-block mr-1" /> Sửa
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-xs"
+                    onClick={(e) => { e.stopPropagation(); handleDeleteAy(ay.id); }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5 inline-block mr-1" /> Xóa
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {academicYears.length === 0 && (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--muted)', padding: '20px' }}>
+              {loading ? 'Đang tải...' : 'Chưa có năm học nào.'}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* PHẦN 2: BẢNG HỌC KỲ TOÀN CHIỀU RỘNG */}
+      <div className="card">
+        <div className="card-hd" style={{ flexWrap: 'wrap', gap: '10px' }}>
+          <div className="card-title">Danh sách Học kỳ ({filteredSemesters.length})</div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ position: 'relative' }}>
+              <Search className="w-3.5 h-3.5" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <input
+                className="fc"
+                style={{ width: '210px', padding: '6px 10px 6px 30px' }}
+                placeholder="Tìm mã hoặc tên học kỳ..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <select
+              className="fc"
+              style={{ width: '175px', padding: '6px 10px' }}
+              value={yearFilter}
+              onChange={(e) => {
+                setYearFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Tất cả năm học</option>
               {academicYears.map((ay) => (
-                <tr key={ay.id}>
-                  <td style={{ fontWeight: 700 }}>{ay.name}</td>
-                  <td style={{ fontSize: '12px' }}>{ay.startDate} → {ay.endDate}</td>
-                  <td>
-                    {ay.isCurrent ? (
-                      <span className="badge b-green">Hiện tại</span>
-                    ) : (
-                      <span className="badge b-gray">Khác</span>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      <button className="btn btn-ghost btn-xs" onClick={() => openAyModal(ay)}>Sửa</button>
-                      <button className="btn btn-danger btn-xs" onClick={() => handleDeleteAy(ay.id)}>Xóa</button>
-                    </div>
-                  </td>
-                </tr>
+                <option key={ay.id} value={ay.numericId}>{ay.name}</option>
               ))}
-              {academicYears.length === 0 && (
-                <tr><td colSpan="4" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>
-              )}
-            </tbody>
-          </table>
+            </select>
+          </div>
         </div>
 
-        <div className="card">
-          <div className="card-hd"><div className="card-title">Danh sách Học kỳ</div></div>
-          <table className="tbl">
+        <div style={{ overflowX: 'auto' }}>
+          <table className="tbl" style={{ minWidth: '820px' }}>
             <thead>
               <tr>
-                <th>Mã</th>
-                <th>Tên HK</th>
+                <th>Học kỳ</th>
                 <th>Năm học</th>
-                <th>Thời gian</th>
-                <th>Hiện tại</th>
-                <th>Thao tác</th>
+                <th>Thời gian học</th>
+                <th>Trạng thái học kỳ</th>
+                <th style={{ textAlign: 'right' }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {semesters.map((sem) => (
-                <tr key={sem.id}>
-                  <td style={{ fontWeight: 700, color: 'var(--blue)' }}>{sem.code}</td>
-                  <td style={{ fontWeight: 600 }}>{sem.name}</td>
-                  <td>{yearNameByNumericId.get(Number(sem.academicYearId)) || '—'}</td>
-                  <td style={{ fontSize: '12px' }}>{sem.startDate} → {sem.endDate}</td>
-                  <td>
-                    {sem.isCurrent ? (
-                      <span className="badge b-blue">Hiện tại</span>
-                    ) : (
-                      <span className="badge b-gray">Khác</span>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      <button className="btn btn-ghost btn-xs" onClick={() => openSemModal(sem)}>Sửa</button>
-                      <button className="btn btn-danger btn-xs" onClick={() => handleDeleteSem(sem.id)}>Xóa</button>
-                    </div>
+              {pagedSemesters.map((sem) => {
+                const isPast = Boolean(sem.endDate && String(sem.endDate).slice(0, 10) < todayIso);
+                return (
+                  <tr key={sem.id} style={sem.isCurrent && !isPast ? { background: '#f8fbff' } : undefined}>
+                    <td>
+                      <div style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>{sem.name}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--blue)', fontWeight: 600, whiteSpace: 'nowrap', marginTop: '2px' }}>
+                        {sem.code}
+                      </div>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
+                      {yearNameByNumericId.get(Number(sem.academicYearId)) || '—'}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: '13px', color: '#334155' }}>
+                      {fmtDate(sem.startDate)} → {fmtDate(sem.endDate)}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      {isPast ? (
+                        <span className="badge b-gray">Đã kết thúc</span>
+                      ) : sem.isCurrent ? (
+                        <span className="badge b-blue"><span className="dot-on" /> Đang hiện hành</span>
+                      ) : (
+                        <span className="badge b-amber">Khác</span>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end' }}>
+                        {!sem.isCurrent && !isPast && (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-xs"
+                            title="Đặt làm học kỳ hiện hành"
+                            onClick={() => handleSetCurrentSem(sem)}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 inline-block mr-1" /> Đặt hiện hành
+                          </button>
+                        )}
+                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => openSemModal(sem)}>
+                          Sửa
+                        </button>
+                        <button type="button" className="btn btn-danger btn-xs" onClick={() => handleDeleteSem(sem.id)}>
+                          Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {pagedSemesters.length === 0 && (
+                <tr>
+                  <td colSpan="5" style={{ textAlign: 'center', color: 'var(--muted)', padding: '24px' }}>
+                    {loading ? 'Đang tải...' : 'Không tìm thấy học kỳ phù hợp.'}
                   </td>
                 </tr>
-              ))}
-              {semesters.length === 0 && (
-                <tr><td colSpan="6" style={{ textAlign: 'center' }}>Chưa có dữ liệu</td></tr>
               )}
             </tbody>
           </table>
         </div>
+        <PaginationBar meta={semMeta} onPageChange={setPage} />
       </div>
 
       {ayModalOpen && (
@@ -275,7 +439,7 @@ export default function Semesters() {
           <div className="modal">
             <div className="modal-hd">
               <span className="modal-title">{currentAy.id ? 'Sửa Năm học' : 'Thêm Năm học'}</span>
-              <button className="close-btn" onClick={() => setAyModalOpen(false)}>×</button>
+              <button type="button" className="close-btn" onClick={() => setAyModalOpen(false)}>×</button>
             </div>
             <div className="modal-body">
               <div className="fg">
@@ -319,9 +483,9 @@ export default function Semesters() {
               </div>
             </div>
             <div className="modal-ft">
-              <button className="btn btn-ghost" onClick={() => setAyModalOpen(false)}>Hủy</button>
-              <button className="btn btn-blue" onClick={handleSaveAy}>
-                <Save className="w-4 h-4 inline-block mr-2" /> Lưu
+              <button type="button" className="btn btn-ghost" onClick={() => setAyModalOpen(false)}>Hủy</button>
+              <button type="button" className="btn btn-blue" onClick={handleSaveAy}>
+                <Save className="w-4 h-4 inline-block mr-1" /> Lưu
               </button>
             </div>
           </div>
@@ -333,7 +497,7 @@ export default function Semesters() {
           <div className="modal">
             <div className="modal-hd">
               <span className="modal-title">{currentSem.id ? 'Sửa Học kỳ' : 'Thêm Học kỳ'}</span>
-              <button className="close-btn" onClick={() => setSemModalOpen(false)}>×</button>
+              <button type="button" className="close-btn" onClick={() => setSemModalOpen(false)}>×</button>
             </div>
             <div className="modal-body">
               {!currentSem.id && (
@@ -403,9 +567,9 @@ export default function Semesters() {
               </div>
             </div>
             <div className="modal-ft">
-              <button className="btn btn-ghost" onClick={() => setSemModalOpen(false)}>Hủy</button>
-              <button className="btn btn-blue" onClick={handleSaveSem}>
-                <Save className="w-4 h-4 inline-block mr-2" /> Lưu
+              <button type="button" className="btn btn-ghost" onClick={() => setSemModalOpen(false)}>Hủy</button>
+              <button type="button" className="btn btn-blue" onClick={handleSaveSem}>
+                <Save className="w-4 h-4 inline-block mr-1" /> Lưu
               </button>
             </div>
           </div>

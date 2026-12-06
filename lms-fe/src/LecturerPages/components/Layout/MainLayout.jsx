@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
 import { useLecturerContext } from '../../context/LecturerContext';
 import NotificationDropdown from '../../../components/NotificationDropdown';
 import AiChatbotWidget from '../../../components/AiChatbotWidget';
+import PortalErrorBoundary from '../../../components/PortalErrorBoundary';
 import { logoutPortal } from '../../../config/apiConfig';
 
 const MainLayout = () => {
   const navigate = useNavigate();
   const { classes, activeClass, setActiveClass } = useLecturerContext();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
     await logoutPortal('lecturer');
@@ -16,26 +19,39 @@ const MainLayout = () => {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-100">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden relative">
-        <div className="topbar bg-white px-6 py-3 flex items-center justify-between border-b border-gray-200">
-          <div className="flex items-center gap-2 text-sm">
-             <span className="text-gray-500 font-bold">Dashboard</span>
-             <span className="text-gray-400">/</span>
-             <span className="text-gray-700">HUIT E-Office</span>
+    <div className="flex h-screen overflow-hidden bg-[#f5f7fa]">
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/45 z-30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className="flex-1 flex flex-col overflow-hidden relative min-w-0">
+        <div className="topbar bg-white px-4 lg:px-6 py-3 flex items-center justify-between border-b border-[#dde3ea] gap-3">
+          <div className="flex items-center gap-2.5 text-sm min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label="Mở menu"
+              className="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg border border-[#dde3ea] bg-white text-slate-700 hover:bg-[#f0f7ff] hover:text-[#1565c0] transition-colors cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="text-gray-500 font-bold whitespace-nowrap">Dashboard</span>
+            <span className="text-gray-400">/</span>
+            <span className="text-gray-700 truncate">HUIT E-Office Giảng viên</span>
           </div>
 
-          <div className="flex items-center gap-6">
-            {/* GLOBAL CLASS SELECTOR */}
+          <div className="flex items-center gap-4 lg:gap-6 shrink-0">
             {classes && classes.length > 0 && (
-              <div className="flex items-center gap-2">
+              <div className="hidden md:flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-500 uppercase">Lớp đang chọn:</span>
-                <select 
-                  className="text-sm font-bold bg-purple-50 text-[#6B4FA0] border-none rounded-lg px-3 py-1.5 outline-none cursor-pointer hover:bg-purple-100 transition-colors"
+                <select
+                  className="text-sm font-bold bg-[#f0f7ff] text-[#1565c0] border border-[#b3d4f5] rounded-lg px-3 py-1.5 outline-none cursor-pointer hover:bg-[#dbeafe] transition-colors"
                   value={activeClass?.classId || ''}
                   onChange={(e) => {
-                    const selected = classes.find(c => c.classId.toString() === e.target.value);
+                    const selected = classes.find((c) => c.classId.toString() === e.target.value);
                     if (selected) setActiveClass(selected);
                   }}
                 >
@@ -48,38 +64,40 @@ const MainLayout = () => {
               </div>
             )}
 
-            <div className="h-8 w-px bg-gray-200"></div>
+            <div className="hidden md:block h-8 w-px bg-gray-200" />
 
-             <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <div className="text-sm font-bold text-gray-800">
-                    {localStorage.getItem('lecturerName') || 'Giảng viên'}
-                  </div>
-                  <div className="text-xs text-gray-400">Giảng viên</div>
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:block text-right">
+                <div className="text-sm font-bold text-gray-800">
+                  {localStorage.getItem('lecturerName') || 'Giảng viên'}
                 </div>
-                
-                {/* NOTIFICATIONS */}
-                <NotificationDropdown tokenKey="lecturerToken" />
-                
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-sm">
-                  {localStorage.getItem('lecturerName') ? localStorage.getItem('lecturerName').charAt(0).toUpperCase() : 'GV'}
-                </div>
-                {/* NÚT ĐĂNG XUẤT */}
-                <button 
-                  onClick={handleLogout}
-                  className="ml-2 px-3 py-1.5 bg-red-50 text-red-600 text-xs font-semibold border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition-colors"
-                >
-                  Đăng xuất
-                </button>
-             </div>
+                <div className="text-xs text-gray-400">Giảng viên</div>
+              </div>
+
+              <NotificationDropdown tokenKey="lecturerToken" />
+
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#42a5f5] to-[#1565c0] flex items-center justify-center text-white font-bold text-sm shrink-0">
+                {localStorage.getItem('lecturerName') ? localStorage.getItem('lecturerName').charAt(0).toUpperCase() : 'GV'}
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="ml-1 px-3 py-1.5 bg-red-50 text-red-600 text-xs font-semibold border border-red-200 rounded-lg hover:bg-red-500 hover:text-white transition-colors cursor-pointer"
+              >
+                Đăng xuất
+              </button>
+            </div>
           </div>
         </div>
-        <main className="flex-1 overflow-y-auto p-6 bg-[#F4F1F8]">
-          <Outlet />
+        <main className="flex-1 overflow-y-auto p-4 pb-24 lg:p-6 lg:pb-24 bg-[#f5f7fa]">
+          <PortalErrorBoundary>
+            <Outlet />
+          </PortalErrorBoundary>
         </main>
       </div>
       <AiChatbotWidget portal="lecturer" />
     </div>
   );
 };
+
 export default MainLayout;

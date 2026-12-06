@@ -194,25 +194,25 @@ const WeeklySchedule = () => {
             {weekDates.map((d, i) => (
               <div key={i} className="week-header flex flex-col items-center justify-center leading-tight py-1.5">
                 <span className="font-bold">{i === 6 ? 'CN' : `Thứ ${i + 2}`}</span>
-                <span className="text-[10.5px] font-medium text-purple-200 mt-0.5">{d.toLocaleDateString('vi-VN')}</span>
+                <span className="text-[10.5px] font-medium text-blue-100 mt-0.5">{d.toLocaleDateString('vi-VN')}</span>
               </div>
             ))}
 
-            <div className="week-cell session-label text-xs font-semibold text-purple-600">SÁNG</div>
+            <div className="week-cell session-label text-xs font-semibold text-[#1565c0]">SÁNG</div>
             {[2, 3, 4, 5, 6, 7, 8].map((day) => (
               <div key={`sang-${day}`} className="week-cell">
                 {getSchedulesForSlot('SANG', day).map((sch, i) => renderScheduleCard(sch, i))}
               </div>
             ))}
 
-            <div className="week-cell session-label text-xs font-semibold text-purple-600">CHIỀU</div>
+            <div className="week-cell session-label text-xs font-semibold text-[#1565c0]">CHIỀU</div>
             {[2, 3, 4, 5, 6, 7, 8].map((day) => (
               <div key={`chieu-${day}`} className="week-cell">
                 {getSchedulesForSlot('CHIEU', day).map((sch, i) => renderScheduleCard(sch, i))}
               </div>
             ))}
 
-            <div className="week-cell session-label text-xs font-semibold text-purple-600">TỐI</div>
+            <div className="week-cell session-label text-xs font-semibold text-[#1565c0]">TỐI</div>
             {[2, 3, 4, 5, 6, 7, 8].map((day) => (
               <div key={`toi-${day}`} className="week-cell">
                 {getSchedulesForSlot('TOI', day).map((sch, i) => renderScheduleCard(sch, i))}

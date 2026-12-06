@@ -182,8 +182,8 @@ const Declaration = () => {
           </div>
           <div className="md:col-span-2">
             <label className="block text-sm font-semibold text-gray-600 mb-1.5">Tệp minh chứng (R2 - Tùy chọn)</label>
-            <label className="flex items-center gap-3 p-3 border border-dashed border-purple-200 rounded-lg cursor-pointer hover:bg-purple-50/40 text-xs text-gray-600">
-              <UploadCloud className="w-5 h-5 text-purple-600" />
+            <label className="flex items-center gap-3 p-3 border border-dashed border-blue-200 rounded-lg cursor-pointer hover:bg-blue-50/40 text-xs text-gray-600">
+              <UploadCloud className="w-5 h-5 text-[#1565c0]" />
               <span>{evidenceFile ? evidenceFile.name : 'Chọn tệp minh chứng (PDF, ảnh, Word...)'}</span>
               <input type="file" className="hidden" onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)} />
             </label>
@@ -219,7 +219,7 @@ const Declaration = () => {
                   <td className="p-3 font-medium">{d.semesterCode || '—'}</td>
                   <td className="p-3 text-xs">{d.declarationType}</td>
                   <td className="p-3 font-semibold text-gray-800">{d.title}</td>
-                  <td className="p-3 text-center font-bold text-purple-700">{d.claimedHours}</td>
+                  <td className="p-3 text-center font-bold text-[#1565c0]">{d.claimedHours}</td>
                   <td className="p-3 text-center font-bold text-green-600">{d.approvedHours ?? '—'}</td>
                   <td className="p-3 text-center">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700">

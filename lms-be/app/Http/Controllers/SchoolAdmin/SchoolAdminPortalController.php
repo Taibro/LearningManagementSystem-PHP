@@ -1536,7 +1536,7 @@ final class SchoolAdminPortalController extends Controller
                 $weighted4 = 0.0;
 
                 foreach ($rows as $enr) {
-                    $credits = (int) ($enr->class?->course?->credits ?? 0);
+                    $credits = (int) $enr->class->course->credits;
                     if ($credits <= 0) {
                         continue;
                     }
@@ -1841,7 +1841,7 @@ final class SchoolAdminPortalController extends Controller
 
         $roomConflict = (clone $baseQuery)->where('room_id', $roomId)->first();
         if ($roomConflict !== null) {
-            return "Trùng phòng {$roomConflict->room?->code} với lớp {$roomConflict->class?->code} (Tiết {$roomConflict->start_period}-{$roomConflict->end_period}).";
+            return "Trùng phòng {$roomConflict->room->code} với lớp {$roomConflict->class->code} (Tiết {$roomConflict->start_period}-{$roomConflict->end_period}).";
         }
 
         if ($cls->teacher_id) {
@@ -1849,7 +1849,7 @@ final class SchoolAdminPortalController extends Controller
                 ->whereHas('class', fn ($q) => $q->where('teacher_id', $cls->teacher_id))
                 ->first();
             if ($teacherConflict !== null) {
-                return "Giảng viên đang có lịch trùng ở lớp {$teacherConflict->class?->code} (Tiết {$teacherConflict->start_period}-{$teacherConflict->end_period}).";
+                return "Giảng viên đang có lịch trùng ở lớp {$teacherConflict->class->code} (Tiết {$teacherConflict->start_period}-{$teacherConflict->end_period}).";
             }
         }
 

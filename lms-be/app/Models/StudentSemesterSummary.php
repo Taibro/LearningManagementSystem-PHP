@@ -8,6 +8,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class StudentSemesterSummary
@@ -68,17 +69,26 @@ class StudentSemesterSummary extends Model
 		'scholarship_amount',
 	];
 
-	public function school()
+	/**
+	 * @return BelongsTo<School, $this>
+	 */
+	public function school(): BelongsTo
 	{
 		return $this->belongsTo(School::class);
 	}
 
-	public function student()
+	/**
+	 * @return BelongsTo<Student, $this>
+	 */
+	public function student(): BelongsTo
 	{
 		return $this->belongsTo(Student::class);
 	}
 
-	public function semester()
+	/**
+	 * @return BelongsTo<Semester, $this>
+	 */
+	public function semester(): BelongsTo
 	{
 		return $this->belongsTo(Semester::class);
 	}

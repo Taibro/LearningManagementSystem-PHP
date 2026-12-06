@@ -72,7 +72,7 @@ class KeycloakAuthService implements AuthServiceInterface
         $email = strtolower(trim((string) ($payload->email ?? '')));
         $jwtSchoolId = (int) ($payload->school_id ?? 0);
         $jwtSchoolCode = isset($payload->school_code) ? strtoupper((string) $payload->school_code) : '';
-        $schoolScope = $school?->id ?? ($jwtSchoolId > 0 ? $jwtSchoolId : $jwtSchoolCode);
+        $schoolScope = $school !== null ? $school->id : ($jwtSchoolId > 0 ? $jwtSchoolId : $jwtSchoolCode);
 
         $cacheKey = 'jwt_auth_snap_v1:' . hash('sha256', "{$keycloakId}|{$email}|{$primaryRole}|{$schoolScope}");
 
@@ -107,7 +107,9 @@ class KeycloakAuthService implements AuthServiceInterface
                 }
 
                 if (is_array($snap['roles'] ?? null)) {
-                    $user->setRelation('roles', Role::hydrate($snap['roles'], 'pgsql'));
+                    $hydratedRoles = Role::hydrate($snap['roles']);
+                    $hydratedRoles->each(static fn (Role $role) => $role->setConnection('pgsql'));
+                    $user->setRelation('roles', $hydratedRoles);
                 }
 
                 return $user;

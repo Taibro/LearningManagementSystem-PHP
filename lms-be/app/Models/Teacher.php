@@ -10,6 +10,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Class Teacher
@@ -67,7 +69,10 @@ class Teacher extends Model
 		'updated_by'
 	];
 
-	public function school()
+	/**
+	 * @return BelongsTo<School, $this>
+	 */
+	public function school(): BelongsTo
 	{
 		return $this->belongsTo(School::class);
 	}
@@ -88,14 +93,20 @@ class Teacher extends Model
 		return $this->belongsTo(Department::class);
 	}
 
-	public function classes()
+	/**
+	 * @return BelongsToMany<CourseClass, $this>
+	 */
+	public function classes(): BelongsToMany
 	{
 		return $this->belongsToMany(CourseClass::class, 'class_teacher', 'teacher_id', 'class_id')
 					->withPivot('id', 'class_teacher_id', 'school_id', 'role', 'assigned_periods', 'note', 'created_by', 'updated_by')
 					->withTimestamps();
 	}
 
-	public function schedule_exceptions()
+	/**
+	 * @return HasMany<ScheduleException, $this>
+	 */
+	public function schedule_exceptions(): HasMany
 	{
 		return $this->hasMany(ScheduleException::class, 'substitute_teacher_id');
 	}

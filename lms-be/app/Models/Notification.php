@@ -8,6 +8,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Class Notification
@@ -63,12 +64,18 @@ class Notification extends Model
 		'updated_by'
 	];
 
-	public function school()
+	/**
+	 * @return BelongsTo<School, $this>
+	 */
+	public function school(): BelongsTo
 	{
 		return $this->belongsTo(School::class);
 	}
 
-	public function user()
+	/**
+	 * @return BelongsTo<User, $this>
+	 */
+	public function user(): BelongsTo
 	{
 		return $this->belongsTo(User::class, 'updated_by');
 	}

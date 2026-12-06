@@ -70,12 +70,12 @@ const Profile = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="card p-6 flex flex-col items-center">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-3xl font-bold mb-4 shadow-lg">
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#42a5f5] to-[#1565c0] flex items-center justify-center text-white text-3xl font-bold mb-4 shadow-lg">
             {profile.fullName ? profile.fullName.charAt(0).toUpperCase() : 'GV'}
           </div>
           <h3 className="font-bold text-gray-800 text-lg text-center">{profile.fullName}</h3>
           <p className="text-gray-400 text-sm mt-1">{profile.qualification || 'Giảng viên'}</p>
-          <p className="text-purple-600 text-sm font-medium mt-1 text-center">
+          <p className="text-[#1565c0] text-sm font-medium mt-1 text-center">
             {profile.department?.name || 'Chưa cập nhật khoa/bộ môn'}
           </p>
 

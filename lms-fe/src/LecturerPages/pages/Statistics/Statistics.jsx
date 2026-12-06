@@ -28,7 +28,7 @@ const Statistics = () => {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="text-gray-400 font-bold uppercase tracking-widest text-sm flex items-center gap-3">
-          <div className="w-5 h-5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-5 h-5 border-2 border-[#1565c0] border-t-transparent rounded-full animate-spin"></div>
           Đang tải số liệu thống kê...
         </div>
       </div>
@@ -52,7 +52,7 @@ const Statistics = () => {
           {
             label: 'Tổng lớp phụ trách',
             val: stats?.totalClasses ?? classes.length,
-            color: 'from-[#6B4FA0] to-[#8B6BBF]',
+            color: 'from-[#0d3a82] to-[#1565c0]',
             sub: `${stats?.activeClasses ?? 0} lớp đang hoạt động`,
           },
           {
@@ -82,13 +82,13 @@ const Statistics = () => {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-purple-50 overflow-hidden">
-        <div className="p-5 border-b border-purple-50 bg-gray-50/50">
+      <div className="bg-white rounded-xl shadow-sm border border-[#dde3ea] overflow-hidden">
+        <div className="p-5 border-b border-[#dde3ea] bg-gray-50/50">
           <h3 className="font-bold text-gray-700 text-sm uppercase">Thống kê chuyên cần theo lớp học phần</h3>
         </div>
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="bg-gray-50/50 text-gray-500 border-b border-purple-50 uppercase text-[11px] font-black">
+            <tr className="bg-gray-50/50 text-gray-500 border-b border-[#dde3ea] uppercase text-[11px] font-black">
               <th className="px-6 py-4 text-left">Mã lớp</th>
               <th className="px-6 py-4 text-left">Môn học</th>
               <th className="px-6 py-4 text-center">Có mặt</th>
@@ -97,11 +97,11 @@ const Statistics = () => {
               <th className="px-6 py-4 text-center">Không phép</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-purple-50">
+          <tbody className="divide-y divide-slate-100">
             {attendanceSummary.length > 0 ? (
               attendanceSummary.map((row) => (
-                <tr key={row.classId} className="hover:bg-purple-50/40 transition-colors">
-                  <td className="px-6 py-4 font-bold text-[#6B4FA0]">{row.classCode}</td>
+                <tr key={row.classId} className="hover:bg-blue-50/40 transition-colors">
+                  <td className="px-6 py-4 font-bold text-[#1565c0]">{row.classCode}</td>
                   <td className="px-6 py-4 font-medium text-gray-700">{row.courseName}</td>
                   <td className="px-6 py-4 text-center font-bold text-green-600">{row.present}</td>
                   <td className="px-6 py-4 text-center font-bold text-orange-500">{row.late}</td>

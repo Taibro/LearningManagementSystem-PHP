@@ -47,12 +47,14 @@ export default function AppStudent({ schoolName }) {
           <Route path="conduct-score" element={<ConductScore />} />
           <Route path="scholarships" element={<Scholarships />} />
           <Route path="curriculum" element={<Curriculum />} />
+          <Route path="course-registration" element={<CourseRegistration />} />
           <Route path="student/course-registration" element={<CourseRegistration />} />
           <Route path="materials" element={<Materials />} />
           <Route path="chat" element={<ClassChat />} />
           <Route path="surveys" element={<Surveys />} />
           <Route path="change-password" element={<ChangePassword />} />
           <Route path="declaration" element={<StudentDeclaration />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Route>
 
       </Routes>

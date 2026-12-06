@@ -41,7 +41,7 @@ const ProgressSchedule = () => {
           >
             <div className="p-5 border-b border-gray-50">
               <div className="flex justify-between items-start mb-2">
-                <span className="px-3 py-1 bg-purple-50 text-[#6B4FA0] text-[10px] font-bold rounded-full uppercase tracking-wider border border-purple-100">
+                <span className="px-3 py-1 bg-blue-50 text-[#1565c0] text-[10px] font-bold rounded-full uppercase tracking-wider border border-blue-100">
                   {item.classCode}
                 </span>
                 <span className="text-xs font-bold text-gray-500">{item.sessionType}</span>
@@ -62,7 +62,7 @@ const ProgressSchedule = () => {
               </div>
               <div className="flex justify-between">
                 <span>Phòng học:</span>
-                <strong className="text-purple-700">{item.roomCode}</strong>
+                <strong className="text-[#1565c0]">{item.roomCode}</strong>
               </div>
               <div className="flex justify-between">
                 <span>Hiệu lực:</span>

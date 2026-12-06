@@ -187,7 +187,7 @@ const StopTeaching = () => {
                   type="date" 
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="input-field text-sm font-bold text-[#6B4FA0]" 
+                  className="input-field text-sm font-bold text-[#1565c0]" 
                 />
               </div>
             </div>
@@ -206,13 +206,13 @@ const StopTeaching = () => {
               <input 
                 type="file" 
                 onChange={e => setFile(e.target.files[0])}
-                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer" 
+                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#1565c0] hover:file:bg-blue-100 cursor-pointer" 
               />
             </div>
             <button 
               onClick={handleSubmit}
               disabled={submitting}
-              className="btn-primary w-full font-bold py-2.5 mt-2 shadow-lg shadow-purple-200 uppercase text-xs tracking-widest"
+              className="btn-primary w-full font-bold py-2.5 mt-2 shadow-lg shadow-blue-200 uppercase text-xs tracking-widest"
             >
               {submitting ? '⏳ Đang gửi...' : <><Upload className="w-4 h-4 inline-block mr-2" /> Gửi đề xuất</>}
             </button>
@@ -222,7 +222,7 @@ const StopTeaching = () => {
         <div className="card p-6 shadow-sm border border-gray-100 h-fit max-h-[600px] flex flex-col">
           <div className="flex justify-between items-center mb-5 border-b pb-2">
             <h3 className="font-bold text-gray-700 uppercase text-[11px] tracking-widest">Lịch sử đề xuất</h3>
-            <button onClick={fetchHistory} className="text-xs text-[#6B4FA0] font-bold hover:underline"><RefreshCw className="w-4 h-4 inline-block mr-2" /> Làm mới</button>
+            <button onClick={fetchHistory} className="text-xs text-[#1565c0] font-bold hover:underline"><RefreshCw className="w-4 h-4 inline-block mr-2" /> Làm mới</button>
           </div>
           
           <div className="space-y-3 overflow-y-auto pr-2 custom-scrollbar flex-1">
@@ -230,9 +230,9 @@ const StopTeaching = () => {
               <div className="text-center text-sm text-gray-400 py-5">Đang tải lịch sử...</div>
             ) : history && history.length > 0 ? (
               history.map(item => (
-                <div key={item.exceptionId} className="border border-gray-100 hover:border-purple-200 bg-gray-50/50 rounded-xl p-4 transition-all">
+                <div key={item.exceptionId} className="border border-gray-100 hover:border-blue-200 bg-gray-50/50 rounded-xl p-4 transition-all">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-sm text-gray-800">{item.classCode} - <span className="text-[#6B4FA0]">{formatDate(item.exceptionDate)}</span></span>
+                    <span className="font-bold text-sm text-gray-800">{item.classCode} - <span className="text-[#1565c0]">{formatDate(item.exceptionDate)}</span></span>
                     {getStatusBadge(item.status)}
                   </div>
                   <p className="text-sm text-gray-600 font-medium">Lý do: <span className="font-normal">{item.reason}</span></p>

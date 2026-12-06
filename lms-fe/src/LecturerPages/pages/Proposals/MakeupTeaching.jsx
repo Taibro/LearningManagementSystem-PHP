@@ -151,7 +151,7 @@ const MakeupTeaching = () => {
               <select 
                 value={exceptionId}
                 onChange={e => setExceptionId(e.target.value)}
-                className="input-field bg-gray-50 text-sm font-bold text-[#6B4FA0]"
+                className="input-field bg-gray-50 text-sm font-bold text-[#1565c0]"
               >
                 {cancelledSessions.length > 0 ? (
                   cancelledSessions.map(session => (
@@ -170,7 +170,7 @@ const MakeupTeaching = () => {
                   type="date" 
                   value={makeupDate}
                   onChange={e => setMakeupDate(e.target.value)}
-                  className="input-field text-sm font-bold text-[#6B4FA0]" 
+                  className="input-field text-sm font-bold text-[#1565c0]" 
                 />
               </div>
               <div>
@@ -193,7 +193,7 @@ const MakeupTeaching = () => {
                 <select 
                   value={room}
                   onChange={e => setRoom(e.target.value)}
-                  className="input-field bg-gray-50 text-sm font-bold text-[#6B4FA0]"
+                  className="input-field bg-gray-50 text-sm font-bold text-[#1565c0]"
                 >
                   {availableRooms.map(r => (
                     <option key={r.id} value={r.name}>{r.name}</option>
@@ -222,7 +222,7 @@ const MakeupTeaching = () => {
             <button 
               onClick={handleSubmit}
               disabled={submitting || cancelledSessions.length === 0}
-              className={`w-full font-bold py-2.5 mt-2 uppercase text-xs tracking-widest ${cancelledSessions.length === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed rounded-lg' : 'btn-primary shadow-lg shadow-purple-200'}`}
+              className={`w-full font-bold py-2.5 mt-2 uppercase text-xs tracking-widest ${cancelledSessions.length === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed rounded-lg' : 'btn-primary shadow-lg shadow-blue-200'}`}
             >
               {submitting ? '⏳ Đang gửi...' : <><Upload className="w-4 h-4 inline-block mr-2" /> Gửi đề xuất dạy bù</>}
             </button>
@@ -232,7 +232,7 @@ const MakeupTeaching = () => {
         <div className="card p-6 shadow-sm border border-gray-100 h-fit max-h-[600px] flex flex-col">
           <div className="flex justify-between items-center mb-5 border-b pb-2">
             <h3 className="font-bold text-gray-700 uppercase text-[11px] tracking-widest">Trạng thái dạy bù</h3>
-            <button onClick={fetchData} className="text-xs text-[#6B4FA0] font-bold hover:underline"><RefreshCw className="w-4 h-4 inline-block mr-2" /> Làm mới</button>
+            <button onClick={fetchData} className="text-xs text-[#1565c0] font-bold hover:underline"><RefreshCw className="w-4 h-4 inline-block mr-2" /> Làm mới</button>
           </div>
 
           <div className="space-y-3 overflow-y-auto pr-2 custom-scrollbar flex-1">

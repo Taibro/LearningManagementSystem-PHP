@@ -43,8 +43,8 @@ const Survey = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card p-5 text-center shadow-sm border-b-4 border-purple-500">
-          <div className="text-4xl font-black text-purple-700">{Number(data.overallAverage || 0).toFixed(2)}</div>
+        <div className="card p-5 text-center shadow-sm border-b-4 border-[#1565c0]">
+          <div className="text-4xl font-black text-[#1565c0]">{Number(data.overallAverage || 0).toFixed(2)}</div>
           <div className="text-xs font-bold text-gray-400 mt-1 uppercase">Điểm trung bình (/ 5.0)</div>
         </div>
         <div className="card p-5 text-center shadow-sm border-b-4 border-blue-500">
@@ -67,7 +67,7 @@ const Survey = () => {
               <div key={cls.classId} className="p-4 border border-gray-100 rounded-xl bg-gray-50/50">
                 <div className="flex justify-between items-center">
                   <div>
-                    <div className="font-bold text-purple-700 text-sm">{cls.classCode}</div>
+                    <div className="font-bold text-[#1565c0] text-sm">{cls.classCode}</div>
                     <div className="text-xs text-gray-600">{cls.courseName}</div>
                   </div>
                   <div className="text-right">
@@ -90,7 +90,7 @@ const Survey = () => {
         {allComments.length > 0 ? (
           <div className="space-y-3">
             {allComments.map((cmt, idx) => (
-              <div key={idx} className="p-4 border border-purple-100 rounded-xl bg-purple-50/40">
+              <div key={idx} className="p-4 border border-blue-100 rounded-xl bg-blue-50/40">
                 <p className="text-sm text-gray-700 italic">&ldquo;{cmt.content}&rdquo;</p>
                 <div className="text-[11px] text-gray-500 mt-1 font-semibold">
                   {cmt.classCode} • {cmt.courseName}

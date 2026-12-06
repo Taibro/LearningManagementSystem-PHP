@@ -81,6 +81,12 @@ export default function Classes() {
   const handleCourseSemesterChange = (field, value) => {
     const updated = { ...currentClass, [field]: value };
     updated.code = generateClassCode(updated.courseId, updated.semesterId);
+    if (field === 'semesterId') {
+      const sem = semesters.find((s) => s.id === value);
+      if (sem?.startDate) {
+        updated.effectiveFrom = sem.startDate;
+      }
+    }
     setCurrentClass(updated);
   };
 
@@ -131,7 +137,8 @@ export default function Classes() {
   };
 
   const openModal = () => {
-    const defaultSem = semesters.find((s) => s.isCurrent)?.id || semesters[0]?.id || '';
+    const defaultSemObj = semesters.find((s) => s.isCurrent) || semesters[0] || null;
+    const defaultSem = defaultSemObj?.id || '';
     const defaultCourse = courses[0]?.id || '';
     setCurrentClass({
       code: generateClassCode(defaultCourse, defaultSem),
@@ -144,11 +151,13 @@ export default function Classes() {
       autoSchedule: true,
       sessionsPerWeek: 1,
       periodsPerSession: 3,
-      effectiveFrom: new Date().toISOString().slice(0, 10),
+      effectiveFrom: defaultSemObj?.startDate || new Date().toISOString().slice(0, 10),
       notes: '',
     });
     setCModal(true);
   };
+
+  const selectedSemester = semesters.find((s) => s.id === currentClass.semesterId) || null;
 
   const renderStatusBadge = (status) => {
     if (status === 'OPEN') return <span className="badge b-green">MỞ ĐĂNG KÝ</span>;
@@ -291,6 +300,31 @@ export default function Classes() {
 
               <div className="grid2">
                 <div className="fg">
+                  <label className="fl">Ngày bắt đầu học kỳ</label>
+                  <input
+                    type="date"
+                    className="fc"
+                    value={selectedSemester?.startDate || ''}
+                    readOnly
+                    disabled
+                    style={{ backgroundColor: '#f8fafc', color: '#475569' }}
+                  />
+                </div>
+                <div className="fg">
+                  <label className="fl">Ngày kết thúc học kỳ</label>
+                  <input
+                    type="date"
+                    className="fc"
+                    value={selectedSemester?.endDate || ''}
+                    readOnly
+                    disabled
+                    style={{ backgroundColor: '#f8fafc', color: '#475569' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid2">
+                <div className="fg">
                   <label className="fl">Mã lớp (*)</label>
                   <input
                     className="fc"
@@ -358,6 +392,8 @@ export default function Classes() {
                       type="date"
                       className="fc"
                       value={currentClass.effectiveFrom}
+                      min={selectedSemester?.startDate || undefined}
+                      max={selectedSemester?.endDate || undefined}
                       onChange={(e) => setCurrentClass({ ...currentClass, effectiveFrom: e.target.value })}
                     />
                   </div>

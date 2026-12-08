@@ -31,6 +31,14 @@ A **Multi-Tenant** University Learning Management System monorepo built for high
 
 *(The demo environment uses `HUIT` as the sample institution code. You can switch tenant portals using the URL pattern `/{schoolCode}/{student|lecturer|admin}`.)*
 
+### Demo Accounts (School: `HUIT`)
+
+| Role | Portal URL | Email | Login Code | Password |
+|---|---|---|---|---|
+| School Admin | https://lms-fe-r8v.pages.dev/HUIT/admin | `admin@huit.edu.vn` | - | `Password@123` |
+| Lecturer | https://lms-fe-r8v.pages.dev/HUIT/lecturer | `nguyenvana@huit.edu.vn` | `GV001` | `Password@123` |
+| Student | https://lms-fe-r8v.pages.dev/HUIT/student | `ntai8448@gmail.com` | `2001230773` | `Password@123` |
+
 ---
 
 ## Portal Screenshots
